@@ -34,6 +34,8 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 - `create-research/` — 两份模板的区块结构、示例内容、拖动约束和断点
 - `extension/` — Live MV3 扩展（点选 / 证据 / 规则 / 面板 / 复制与采纳；`extension/README.md` 有安装与测试说明）
 - `05-Claude-集成验收.md` — Claude 的集成记录：复核四项处理、自动化检查与真页面冒烟结果、未闭环项
+- [06-Codex-v0.1独立复核.md](06-Codex-v0.1独立复核.md) — 在 `main` 复核规则、词库和三项修复，并附[真实页面请求的独立答复](agent-workflow/examples/warm-hero-canvas-review-answer.json)
+- [07-Codex-v0.2-Agent桥接草案.md](07-Codex-v0.2-Agent桥接草案.md) — MCP 工具、扩展侧事件、配对流程和 `choices` / `followUp` 的候选字段
 - `fixtures/` — 契约样例（v0.1）：
   - `selection-evidence.scene-button.json`（Warm 场景切换按钮，recognized）
   - `selection-evidence.scene-switcher.json`（Warm 场景切换器容器，↑ 父级）
@@ -79,6 +81,8 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 - 详见 [05-Claude-集成验收.md](05-Claude-集成验收.md)。
 
 ## 下一步（v0.2 · 最小 Agent 桥接）
+
+在 `main` 的 `e437682` 上独立复核了 v0.1，规则测试全过，Agent 工作流 6/6，30 条词库的生成文件一致。复核和接口草案在 `codex/v0.2-agent-bridge-draft`，供 Claude 对齐两侧接口。
 
 1. **本地桥 + 工具协议**：扩展 background 通过本地 WebSocket/HTTP（仅 localhost）连接桥进程；桥把选区请求交给已开启的 Agent 会话（MCP / Codex 插件工具：等待或读取选区、回传答案/选项）。限定「Agent 会话已开启」，不在线时保留复制请求与待处理状态。
 2. **扩展实时面板**：`?` / 「问 Agent」由手动复制改为发送状态 → 实时展示 Agent 回答 → 采用/忽略；支持 Agent 回传多个候选或追问（契约 v0.2 增加可选字段）。
