@@ -26,8 +26,12 @@
 
   function matchesBinding(b, ev) {
     if (!b || !b.anchor) return false;
-    if ((b.siteId ?? null) !== (ev.page.siteId ?? null)) return false;
-    if ((b.hashRoute ?? null) !== (ev.page.hashRoute ?? null)) return false;
+    const page = ev.page || {};
+    if (b.pageKey !== undefined && b.pageKey !== null) {
+      if (b.pageKey !== `${page.origin || ''}${page.path || ''}`) return false;
+    }
+    if ((b.siteId ?? null) !== (page.siteId ?? null)) return false;
+    if ((b.hashRoute ?? null) !== (page.hashRoute ?? null)) return false;
     const a = b.anchor;
     if (a.tag && a.tag !== ev.target.tag) return false;
     if ((a.explicitRole ?? null) !== (ev.target.explicitRole ?? null)) return false;

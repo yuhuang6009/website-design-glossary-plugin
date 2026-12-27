@@ -608,6 +608,7 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
       termId: entry.id,
       siteId: ev.page.siteId,
       hashRoute: ev.page.hashRoute,
+      pageKey: `${ev.page.origin}${ev.page.path}`,
       anchor: { tag: ev.target.tag, explicitRole: ev.target.explicitRole, nameHint: ev.target.nameHint || null },
     };
     store.bindings = store.bindings.filter(
@@ -617,6 +618,7 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
           b.termId === binding.termId &&
           (b.siteId ?? null) === (binding.siteId ?? null) &&
           (b.hashRoute ?? null) === (binding.hashRoute ?? null) &&
+          (b.pageKey ?? null) === (binding.pageKey ?? null) &&
           b.anchor &&
           b.anchor.tag === binding.anchor.tag &&
           (b.anchor.nameHint ?? null) === (binding.anchor.nameHint ?? null)
@@ -730,8 +732,18 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
 
     listen(s, window, 'hashchange', () => {
       if (session !== s) return;
-      if (s.lockedEl && document.contains(s.lockedEl)) selectChain(s, s.chainIndex);
-      else s.hoverEl = null;
+      if (s.lockedEl && document.contains(s.lockedEl)) {
+        selectChain(s, s.chainIndex);
+        return;
+      }
+      // SPA 路由切换后原元素可能已卸载：清理旧选区与浮层，等用户重新指选
+      s.lockedEl = null;
+      s.chain = [];
+      s.chainIndex = 0;
+      s.hoverEl = null;
+      s.panel.style.display = 'none';
+      s.outline.style.display = 'none';
+      s.chip.style.display = 'none';
     }, false);
 
     shadow.addEventListener('click', e => {

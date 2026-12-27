@@ -23,34 +23,40 @@ Live 模式的浏览器扩展：在真实网页上指到元素 → 显示中英�
   - `?` / 任意元素：「复制给 Agent（Markdown）」/「复制 JSON」：先导出**脱敏快照**（白名单）；默认不含标题、路径、链接原文、id、选中文字、查询串；可勾选包含选中文字 / 页面标题；带预览。
 - 采纳：粘贴 Agent 答案 JSON → 校验 `schemaVersion` / `requestId` / 词条结构（`status: proposed`）→ 采用后写 `chrome.storage.local`（`user-confirmed`）并记本地锚点绑定 → 再次指到同元素命中本地词条。
 
-## 本地词条（v0.1 种子）
+## 本地词条（v0.1 · 来自 `terms/terms.json`）
 
-通用：button / link / icon-only-link / icon-link-group / heading / navigation / input / tab / tabs-pattern / canvas
-两站项目词：scene-switcher-button / scene-switcher（warm `#/`）、language-option / language-switcher / timeline-node / timeline（anno-paper `#/`）、glass-icon-link / glass-icon-group（warm `#/console`）
+`terms/terms.json` 是维护入口（Codex 交付，30 条：22 通用 + 8 项目词）。扩展内使用生成的 `src/terms.data.js`：
 
-> Codex 交付 `terms/` 后接入合并；当前种子可直接替换。
+```bash
+node extension/scripts/build-terms.mjs   # terms/terms.json → extension/src/terms.data.js
+```
+
+注入顺序：`sites.js → terms.data.js → terms.js → evidence.js → rules.js → content.js`。用户确认的新词条存在 `chrome.storage.local`。
 
 ## 文件
 
 ```
 extension/
   manifest.json          MV3 清单（activeTab + scripting + storage）
-  background.js          点扩展图标：按需注入 5 个脚本并切换 picker
-  src/sites.js           SiteRegistry + hash 路由归一化
-  src/terms.js           内置词条（TermEntry）
-  src/evidence.js        SelectionEvidence 提取、ExportedSelectionEvidence 脱敏、Markdown 请求
-  src/rules.js           分层规则引擎（element-semantics / design-pattern）、本地绑定、答案校验
+  background.js          点扩展图标：按需注入 6 个脚本并切换 picker
+  scripts/build-terms.mjs  terms/terms.json → src/terms.data.js 生成脚本
+  src/sites.js           SiteRegistry + hash 路由归一化（去掉 hash 查询段）
+  src/terms.data.js      生成的 30 条 TermEntry（勿手改）
+  src/terms.js           把 terms.data.js 装入 DTL.termById
+  src/evidence.js        SelectionEvidence 提取、可见文本遍历、ExportedSelectionEvidence 脱敏、Markdown 请求（同 agent-workflow/format-request.mjs）
+  src/rules.js           分层规则引擎（element-semantics / design-pattern）、本地绑定（含 pageKey）、答案校验
   src/content.js         点选、Shadow DOM 浮层、面板、复制 / 粘贴采纳
-tests/rules.test.cjs     Node 规则 / 脱敏 / 校验 / 站点解析单元测试
+tests/rules.test.cjs     Node 单元测试（规则 / 脱敏 / Markdown / 校验 / 站点 / 绑定边界）
 ```
 
 ## 测试
 
 ```bash
 node tests/rules.test.cjs
+node --test agent-workflow/verify.mjs   # Codex 工作流 6 项
 ```
 
-覆盖：7 个 fixture 的规则输出（含歧义 / Canvas unknown）；默认脱敏不泄漏目标文本；`privacyFlags`；本地子元素统计不导出；`validateAnswer`；站点解析。
+集成验收记录见仓库根 `05-Claude-集成验收.md`。
 
 ## v0.1 契约补记（已写回 `02-共享字段契约-v0.1.md`）
 

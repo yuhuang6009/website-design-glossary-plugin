@@ -1,5 +1,6 @@
 const FILES = [
   'src/sites.js',
+  'src/terms.data.js',
   'src/terms.js',
   'src/evidence.js',
   'src/rules.js',

@@ -23,9 +23,15 @@
 
   function normalizeHash(hash, routing) {
     if (routing !== 'hash') return null;
-    const h = hash || '';
-    if (!h || h === '#' || h === '#/') return '#/';
-    return h.startsWith('#/') ? h : `#/${h.replace(/^#\/?/, '')}`;
+    let h = (hash || '').trim();
+    if (!h || h === '#') return '#/';
+    if (!h.startsWith('#')) h = `#${h}`;
+    let rest = h.slice(1);
+    const q = rest.indexOf('?');
+    if (q >= 0) rest = rest.slice(0, q);
+    if (!rest || rest === '/') return '#/';
+    if (!rest.startsWith('/')) rest = `/${rest}`;
+    return `#${rest}`;
   }
 
   function resolvePage(loc) {
