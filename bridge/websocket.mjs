@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -117,6 +117,7 @@ export async function startWebSocketBridge({ port, extensionId, onPair = () => {
   const clock = setInterval(() => {
     if (disconnectedAt !== null && Date.now() - disconnectedAt >= RESUME_TTL_MS) {
       queue.close();
+      queue.sessionId = randomUUID();
       resumeToken = null;
       disconnectedAt = null;
     }
@@ -125,7 +126,14 @@ export async function startWebSocketBridge({ port, extensionId, onPair = () => {
 
   return {
     port: http.address().port,
-    pairing,
+    getPairing() {
+      if (resumeToken !== null) throw new BridgeError('PAIR_IN_USE', 'The bridge already has a paired session or is waiting for it to resume');
+      if (!pairing.token || Date.now() >= pairing.expiresAt) {
+        pairing.token = makeToken();
+        pairing.expiresAt = Date.now() + PAIR_TTL_MS;
+      }
+      return { ...pairing };
+    },
     queue,
     async close() {
       clearInterval(clock);

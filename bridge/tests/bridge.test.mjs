@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { EventEmitter, once } from 'node:events';
 import { mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -105,26 +106,46 @@ function openBrowser(url, options) {
 
 test('real stdio MCP and loopback WebSocket pair, exchange, resume and fall back', { timeout: 25_000 }, async t => {
   const stateDir = mkdtempSync(join(tmpdir(), 'dtl-bridge-test-'));
-  const transport = new StdioClientTransport({
-    command: process.execPath, args: [entryPoint, '--port', '0', '--state-dir', stateDir, '--extension-id', extensionId], stderr: 'pipe',
-  });
-  transport.stderr?.resume();
-  const client = new Client({ name: 'dtl-bridge-test', version: '0.2.0' });
+  const probe = createServer();
+  probe.listen({ host: HOST, port: 0 });
+  await once(probe, 'listening');
+  const port = String(probe.address().port);
+  await new Promise(resolve => probe.close(resolve));
+  const common = ['--port', port, '--state-dir', stateDir];
+  const admin = flag => spawnSync(process.execPath, [entryPoint, flag, ...common], { encoding: 'utf8' });
+  const clients = [];
+  async function openClient() {
+    const transport = new StdioClientTransport({
+      command: process.execPath, args: [entryPoint, ...common, '--extension-id', extensionId], stderr: 'pipe',
+    });
+    transport.stderr?.resume();
+    const instance = new Client({ name: 'dtl-bridge-test', version: '0.2.0' });
+    clients.push(instance);
+    await instance.connect(transport);
+    return instance;
+  }
   const sockets = [];
   t.after(async () => {
     for (const socket of sockets) socket.terminate();
-    await client.close();
+    await Promise.all(clients.map(instance => instance.close()));
+    admin('--stop-daemon');
     for (const file of readdirSync(stateDir)) unlinkSync(join(stateDir, file));
     rmdirSync(stateDir);
   });
-  await client.connect(transport);
-  const recordFile = readdirSync(stateDir).find(name => /^bridge-\d+\.json$/.test(name));
-  assert.ok(recordFile);
-  const port = recordFile.match(/\d+/)[0];
+  const initial = await Promise.all([openClient(), openClient(), openClient()]);
+  const offline = await Promise.all(initial.map(client => client.callTool({ name: 'wait_for_selection', arguments: { timeoutMs: 0 } })));
+  assert.ok(offline.every(result => result.structuredContent?.state === 'browser_offline'));
+  const initialPid = JSON.parse(admin('--daemon-status').stdout).pid;
+  const initialCode = admin('--pair-code');
+  assert.equal(initialCode.status, 0);
+  await Promise.all(initial.map(client => client.close()));
+  assert.equal(JSON.parse(admin('--daemon-status').stdout).pid, initialPid);
+  const client = await openClient();
   const url = `ws://${HOST}:${port}${SOCKET_PATH}`;
-  const localCode = () => spawnSync(process.execPath, [entryPoint, '--pair-code', '--port', port, '--state-dir', stateDir], { encoding: 'utf8' });
+  const localCode = () => admin('--pair-code');
   const getCode = localCode();
   assert.equal(getCode.status, 0);
+  assert.ok(getCode.stdout === initialCode.stdout, 'Restarting every proxy must preserve the unused pairing code');
   const pairingToken = getCode.stdout.trim();
   assert.equal(pairingToken.length, 32);
   const call = async (name, args) => client.callTool({ name, arguments: args });
@@ -157,6 +178,16 @@ test('real stdio MCP and loopback WebSocket pair, exchange, resume and fall back
   assert.deepEqual(capabilities, []);
   assert.equal(localCode().status, 1);
   assert.deepEqual((await call('wait_for_selection', { timeoutMs: 10 })).structuredContent, { state: 'timeout' });
+  const prewarm = await openClient();
+  const cancelWait = new AbortController();
+  const interrupted = prewarm.callTool({ name: 'wait_for_selection', arguments: { timeoutMs: 3000 } }, undefined, { signal: cancelWait.signal });
+  // Verify that cancellation and proxy shutdown leave the browser session and listener intact.
+  const rejectedWait = assert.rejects(interrupted);
+  await new Promise(resolve => setTimeout(resolve, 50));
+  cancelWait.abort();
+  await rejectedWait;
+  await prewarm.close();
+  assert.equal((await call('wait_for_selection', { timeoutMs: 25 })).structuredContent.state, 'timeout');
   first.send({ type: 'ping', sessionId });
   assert.equal((await first.next('pong')).sessionId, sessionId);
 
