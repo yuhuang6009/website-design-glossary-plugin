@@ -18,6 +18,7 @@ Live 模式的浏览器扩展：在真实网页上指到元素 → 显示中英�
 
 - 面板「问 Agent（实时）」区域：显示桥状态（未连接 / 连接中 / 已连接 / 重连中 / 连接失败）、连接设置（本机 ws 地址 + 配对码）、问 Agent / 取消请求按钮、状态（发送中 → 排队 → Agent 处理中 → 已收到答复）。
 - 配对后 `background.js` 维护 WebSocket：`hello`（配对码 / 恢复凭证）→ `hello.ok`；`request.submit` / `request.status` / `answer.ready` / `answer.received` / `request.cancel` / `error`；断线按 1s/2s/5s/10s 退避重连，`hello.ok` 后重发未完成请求与待确认回执。配对后每 20 秒发送 `ping`（桥回 `pong`）保活，避免 MV3 后台 30 秒空闲休眠断开 WebSocket。
+- 面板生命周期：关闭最后一个面板/标签页时扩展取消未完成请求并断开 WebSocket（Codex 的 `dtl-live` 待命会收到 `browser_offline`），但保留配对凭证；重新打开面板后自动用 `resumeToken` 恢复连接（断线后 5 分钟内，过期需重新配对）。多个面板同时打开时保持连接。
 - 实时答案与手动粘贴共用同一套严格校验（`validateAnswer`）与「采用 / 忽略」；换选区、修改问题 / 文字授权、取消请求或 Esc 退出时发送 `request.cancel`，晚到答案不再显示。
 - 未配对、断线或校验失败时保留「复制给 Agent（Markdown）/ 复制 JSON」离线兜底。
 - 仅允许连接 `ws://127.0.0.1:<port>` / `ws://localhost:<port>`；配对码不持久化，配对成功后存 `dtlBridgeConfig = { url, resumeToken, sessionId }`。默认地址暂用 `ws://127.0.0.1:17321`，可在面板修改，待 Codex 桥 README 公布默认端口与配对码获取方式后对齐。

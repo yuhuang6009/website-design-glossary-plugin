@@ -59,6 +59,12 @@
 - 修复：`bridge.js` 在 `hello.ok` 后每 20 秒发送 `{ type: 'ping', sessionId }`（桥回 `pong`，已忽略）；断线/断开/重配时清除保活定时器。`tests/bridge.test.cjs` 增加 ping 断言。
 - 验证：真实 Edge headless 扩展配对后空闲 43 秒（超过 30 秒窗口），期间收到 2 次 ping、WebSocket 未关闭；随后提交请求并收到 `answer.ready`，面板渲染答案并成功回发 `answer.received`（`KEEPALIVE E2E PASSED`）。
 
+### Codex `dtl-live` 待命 Skill 集成（`codex/dtl-live` @ `3904eec`）
+
+- Codex 交付 `.agents/skills/dtl-live/SKILL.md` 与 `agent-workflow/live.md`：用户 `dtl live on`（或 `术语透镜 live on`）一次后，Codex 在同一轮内循环 `wait_for_selection(25s)` → `read_selection` → `send_answer` → 再等待；连续 24 次空等暂停；`继续` 恢复；`dtl live off` / Desktop 停止 / 关闭面板结束。参考 Impeccable Live 的 poll-loop 待命模式。
+- Codex 对扩展侧的小改动：`background.js` 用 `chrome.runtime.connect('dtl-panel')` 跟踪面板端口，`connectOnInit:false`；`bridge.js` 增加 `resume()` / `suspend()`；关闭最后一个面板时取消活动请求并断开连接但保留配对，重开面板恢复 `resumeToken`；`tests/bridge.test.cjs` 补测试。
+- Claude 集成验证：合并入 `main` 后 `tests/rules.test.cjs`、`tests/bridge.test.cjs`、`agent-workflow/verify.mjs` 6/6、`bridge/tests/bridge.test.mjs` 3/3 全过；手动流程与模拟桥 Playwright E2E 回归通过；真实 Edge 面板关闭/重开 E2E 通过（Esc 关闭最后面板 → `request.cancel` + socket 关闭；重开 → `hello(resumeToken)` → `hello.ok` → 已连接，storage resumeToken 更新）。Codex 另在真实 Codex Desktop 完成 `dtl live on` 连续 4 条请求（091/095/103/107）与恢复/关闭面板验收。
+
 ## 3. 已对齐 / 后续事项
 
 1. **默认端口与配对码**：Codex 桥默认 `ws://127.0.0.1:17321`（与扩展默认一致），配对码用 `node bridge/run.mjs --pair-code` 在 MCP 启动后的终端获取；扩展面板可改地址/端口。README 已对齐。
