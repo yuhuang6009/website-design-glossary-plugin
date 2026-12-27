@@ -972,6 +972,23 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
     s.listeners.push([target, type, fn, opts]);
   }
 
+  function connectPanel(s) {
+    try {
+      const port = chrome.runtime.connect({ name: 'dtl-panel' });
+      s.panelPort = port;
+      port.onDisconnect.addListener(() => {
+        // Reading lastError prevents warnings after the extension is reloaded.
+        void chrome.runtime.lastError;
+        if (session === s && s.panelPort === port) {
+          s.panelPort = null;
+          s.panelRetry = setTimeout(() => connectPanel(s), 1000);
+        }
+      });
+    } catch {
+      // Keep selection and copy mode available if the extension context was invalidated.
+    }
+  }
+
   function activate() {
     if (session) return;
     const host = document.createElement('div');
@@ -1020,6 +1037,7 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
     };
     session = s;
     document.documentElement.style.cursor = 'crosshair';
+    connectPanel(s);
     refreshBridgeState(s);
     loadStore().then(() => {
       if (session === s && s.lockedEl && document.contains(s.lockedEl)) selectChain(s, s.chainIndex);
@@ -1160,6 +1178,10 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
     const s = session;
     if (!s) return;
     if (isLivePending(s)) cancelPendingLive(s);
+    clearTimeout(s.panelRetry);
+    const port = s.panelPort;
+    s.panelPort = null;
+    port?.disconnect();
     for (const [target, type, fn, opts] of s.listeners) {
       try {
         target.removeEventListener(type, fn, opts);

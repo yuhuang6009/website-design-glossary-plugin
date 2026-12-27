@@ -27,6 +27,7 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 | v0.2 扩展桥客户端 + 实时面板 | Claude | ✅ `bridge.js` + background + 面板实时状态 / 答案 / 取消 / 重连 / 复制兜底；单测 + 模拟桥 E2E 通过（见 [08](08-Claude-v0.2扩展侧实现.md)） |
 | v0.2 真实桥联调验收 | Claude | ✅ 真实 Edge 面板 ↔ 真实 `bridge/run.mjs`：配对、MCP 领取 / 回读 / 回传、回执 acknowledged、采用、取消后 `REQUEST_CLOSED`、断线 `browser_offline` + 复制兜底（`REAL BRIDGE EDGE E2E ALL PASSED`） |
 | v0.2 daemon 多代理 + 真实 Edge 复验 | Claude | ✅ 短命代理关闭后 daemon 存活、第二个代理接入同一 PID；真实 Edge 面板完整流程重跑通过（`DAEMON REAL BRIDGE EDGE E2E ALL PASSED`） |
+| Codex 连续 Live 待命 | Codex | [`dtl-live` Skill](.agents/skills/dtl-live/SKILL.md) 与[使用及验证](agent-workflow/live.md) |
 
 ## 文件
 

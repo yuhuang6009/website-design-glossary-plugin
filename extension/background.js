@@ -11,6 +11,7 @@ const FILES = [
 
 const BRIDGE_KEY = 'dtlBridgeConfig';
 const DTL_BRIDGE = globalThis.__DTL_BRIDGE;
+const panels = new Set();
 
 async function broadcast(msg) {
   try {
@@ -29,6 +30,7 @@ async function broadcast(msg) {
 }
 
 const bridge = DTL_BRIDGE.createBridge({
+  connectOnInit: false,
   WebSocketImpl: typeof WebSocket !== 'undefined' ? WebSocket : null,
   loadConfig: async () => {
     const r = await chrome.storage.local.get(BRIDGE_KEY);
@@ -43,6 +45,16 @@ const bridge = DTL_BRIDGE.createBridge({
 });
 
 bridge.init().catch(() => {});
+
+chrome.runtime.onConnect.addListener(port => {
+  if (port.name !== 'dtl-panel' || !port.sender?.tab?.id || port.sender.frameId !== 0) return;
+  panels.add(port);
+  port.onDisconnect.addListener(() => {
+    panels.delete(port);
+    if (panels.size === 0) bridge.suspend();
+  });
+  if (panels.size === 1) bridge.resume().catch(() => {});
+});
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg.type !== 'string' || !msg.type.startsWith('DTL_BRIDGE_')) return;

@@ -37,7 +37,7 @@
     let reconnectTimer = null;
     let authTimer = null;
     let pingTimer = null;
-    let closedByUs = false;
+    let closedByUs = options.connectOnInit === false;
     let activeRequest = null;
     let pendingAcks = new Map();
     let initPromise = null;
@@ -255,7 +255,9 @@
         attempt = 0;
         lastError = '';
         status = 'connected';
+        const authenticatedSocket = ws;
         await saveConfig({ url: config.url, resumeToken: config.resumeToken, sessionId: config.sessionId });
+        if (ws !== authenticatedSocket || closedByUs) return;
         schedulePing();
         emitState();
         if (activeRequest && !activeRequest.final && !activeRequest.cancelled) {
@@ -320,7 +322,7 @@
           } catch {
             /* keep defaults */
           }
-          if (config.url && config.resumeToken) {
+          if (config.url && config.resumeToken && !closedByUs) {
             attempt = 0;
             openSocket(true);
           } else {
@@ -330,6 +332,27 @@
         })();
       }
       return initPromise;
+    }
+
+    async function resume() {
+      closedByUs = false;
+      await init();
+      if (!closedByUs && !ws && config.resumeToken) {
+        attempt = 0;
+        openSocket(true);
+      }
+    }
+
+    function suspend() {
+      if (activeRequest) cancel(activeRequest.requestId);
+      closedByUs = true;
+      clearReconnect();
+      detachSocket();
+      pendingPairingToken = null;
+      pendingAcks.clear();
+      status = 'unpaired';
+      lastError = '';
+      emitState();
     }
 
     async function pair({ url, pairingToken } = {}) {
@@ -355,7 +378,7 @@
       attempt = 0;
       lastError = '';
       await saveConfig({ url: config.url, resumeToken: null, sessionId: null });
-      openSocket(false);
+      if (!closedByUs) openSocket(false);
       return { ok: true, state: state() };
     }
 
@@ -448,6 +471,8 @@
 
     return {
       init,
+      resume,
+      suspend,
       pair,
       disconnect,
       submit,

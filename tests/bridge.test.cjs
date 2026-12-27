@@ -203,6 +203,36 @@ const tick = () => new Promise(r => setTimeout(r, 0));
   assert.deepStrictEqual(resubmit.request, req3);
   console.log('reconnect/resume ok');
 
+  // Closing the final panel drops the socket but preserves pairing for reopen.
+  const visibleBridge = B.createBridge({
+    WebSocketImpl: FakeWS,
+    loadConfig: async () => stored,
+    connectOnInit: false,
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+  });
+  const instanceCount = FakeWS.instances.length;
+  await visibleBridge.init();
+  assert.equal(FakeWS.instances.length, instanceCount);
+  await visibleBridge.resume();
+  const panelSocket = FakeWS.instances.at(-1);
+  panelSocket.open();
+  assert.equal(panelSocket.last().resumeToken, 'res-2');
+  panelSocket.message({ bridgeVersion: '0.2', type: 'hello.ok', sessionId: 'sess-1', resumeToken: 'res-2' });
+  await tick();
+  assert.equal(visibleBridge.submit(req3).ok, true);
+  visibleBridge.suspend();
+  assert.equal(panelSocket.last().type, 'request.cancel');
+  assert.equal(panelSocket.readyState, 3);
+  assert.equal(visibleBridge.state().connected, false);
+  assert.equal(visibleBridge.state().paired, true);
+  await visibleBridge.resume();
+  const reopenedPanelSocket = FakeWS.instances.at(-1);
+  reopenedPanelSocket.open();
+  assert.equal(reopenedPanelSocket.last().resumeToken, 'res-2');
+  visibleBridge.resetForTests();
+  console.log('panel close cancels outstanding request and keeps pairing for reopen');
+
   // ---- auth error clears token and stops ----
   await bridge.disconnect();
   assert.equal(bridge.state().status, 'unpaired');
