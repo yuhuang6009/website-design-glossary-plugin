@@ -37,7 +37,6 @@ async function run() {
     console.error(`Design Term Lens MCP attached to daemon ${daemon.status.pid} at 127.0.0.1:${port}`);
     return daemon;
   }).catch(error => ({ error }));
-  // Desktop can inspect tools even while the first detached daemon starts.
   let attachment = attach();
   async function connection() {
     const awaitedAttachment = attachment;
@@ -74,6 +73,10 @@ async function run() {
   process.stdin.once('end', stopProxy);
   process.once('SIGINT', stopProxy);
   process.once('SIGTERM', stopProxy);
+  // A short-lived status check can close the proxy as soon as initialization
+  // completes. Wait for the daemon to exist before acknowledging the client.
+  const initialDaemon = await attachment;
+  if (initialDaemon.error) throw initialDaemon.error;
   await mcp.connect(transport);
 }
 

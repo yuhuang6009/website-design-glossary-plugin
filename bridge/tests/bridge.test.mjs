@@ -118,10 +118,15 @@ test('real stdio MCP and loopback WebSocket pair, exchange, resume and fall back
     const transport = new StdioClientTransport({
       command: process.execPath, args: [entryPoint, ...common, '--extension-id', extensionId], stderr: 'pipe',
     });
-    transport.stderr?.resume();
+    let diagnostics = '';
+    transport.stderr?.on('data', data => { diagnostics += data; });
     const instance = new Client({ name: 'dtl-bridge-test', version: '0.2.0' });
     clients.push(instance);
-    await instance.connect(transport);
+    try {
+      await instance.connect(transport);
+    } catch (error) {
+      throw new Error(`Test MCP proxy failed to connect: ${diagnostics.trim()}`, { cause: error });
+    }
     return instance;
   }
   const sockets = [];
@@ -134,7 +139,7 @@ test('real stdio MCP and loopback WebSocket pair, exchange, resume and fall back
   });
   const initial = await Promise.all([openClient(), openClient(), openClient()]);
   const offline = await Promise.all(initial.map(client => client.callTool({ name: 'wait_for_selection', arguments: { timeoutMs: 0 } })));
-  assert.ok(offline.every(result => result.structuredContent?.state === 'browser_offline'));
+  assert.deepEqual(offline.map(result => result.structuredContent), Array(3).fill({ state: 'browser_offline' }));
   const initialPid = JSON.parse(admin('--daemon-status').stdout).pid;
   const initialCode = admin('--pair-code');
   assert.equal(initialCode.status, 0);

@@ -15,6 +15,8 @@ codex mcp add dtl_bridge -- node $dtlEntry --extension-id $dtlExtensionId
 
 Codex 会在加载该 MCP 的会话中启动 `node bridge/run.mjs --extension-id <ID>`。每个 stdio 代理会连接同一个后台 daemon，首次加载时自动拉起独立进程。Desktop 预热、检查工具、打开多个会话或退出会话时，daemon 持续保有端口、队列和配对状态。同一端口的代理使用相同的扩展 ID 和状态目录。打开使用该 MCP 的 Codex 会话后，另开本地终端读取配对码，再把地址和配对码输入扩展。
 
+Windows 使用系统自带的 Windows PowerShell 和本机进程服务，以当前用户身份启动 daemon。代理会等 daemon 可以连接后才完成 MCP 初始化，这样只检查工具就退出的客户端也能完成首次启动。
+
 | 项目 | 值或操作 |
 | --- | --- |
 | 默认地址 | `ws://127.0.0.1:17321`，根路径 `/`，与扩展的暂定默认地址一致 |

@@ -61,17 +61,43 @@ export async function findDaemon({ stateDir, port, extensionId }) {
   return { record, status };
 }
 
+function quoteWindowsArg(value) {
+  return `"${value.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+}
+
+function launchDaemon(args, onError) {
+  if (process.platform !== 'win32') {
+    const child = spawn(process.execPath, args, { detached: true, stdio: 'ignore' });
+    child.once('error', onError);
+    child.unref();
+    return;
+  }
+
+  // The Windows process provider starts Node outside the Desktop process tree.
+  // Keep PowerShell attached: a detached PowerShell can exit without running the command.
+  const commandLine = [process.execPath, ...args].map(quoteWindowsArg).join(' ');
+  const launch = '$ErrorActionPreference = "Stop"; ' +
+    '$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }; ' +
+    '$result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $env:DTL_DAEMON_COMMAND_LINE; ProcessStartupInformation = $startup }; ' +
+    'exit [int]$result.ReturnValue';
+  const powershell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const broker = spawn(powershell, ['-NoProfile', '-NonInteractive', '-Command', launch], {
+    stdio: 'ignore', windowsHide: true, env: { ...process.env, DTL_DAEMON_COMMAND_LINE: commandLine },
+  });
+  broker.once('error', onError);
+  broker.once('exit', code => {
+    if (code === 0) return;
+    onError(new BridgeError('DAEMON_LAUNCH_FAILED', `The Windows bridge launcher exited with status ${code ?? 'unknown'}.`));
+  });
+}
+
 export async function attachOrStart(options) {
   const existing = await findDaemon(options);
   if (existing) return existing;
   const { port, stateDir, extensionId } = options;
-  const child = spawn(process.execPath, [fileURLToPath(new URL('./daemon.mjs', import.meta.url)), String(port), stateDir, extensionId], {
-    detached: true, stdio: 'ignore', windowsHide: true,
-  });
   let spawnError;
-  child.once('error', error => { spawnError = error; });
-  child.unref();
-  const expiresAt = Date.now() + 6500;
+  launchDaemon([fileURLToPath(new URL('./daemon.mjs', import.meta.url)), String(port), stateDir, extensionId], error => { spawnError = error; });
+  const expiresAt = Date.now() + 12_000;
   while (Date.now() < expiresAt) {
     if (spawnError) throw spawnError;
     const running = await findDaemon(options);
