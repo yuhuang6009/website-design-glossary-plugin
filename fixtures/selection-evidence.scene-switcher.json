@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.1.0",
+    "capturedAt": "2026-12-27T13:02:00Z",
+    "depth": 1
+  },
+  "page": {
+    "origin": "https://yuhuang6009.github.io",
+    "path": "/warm-even-in-winter/",
+    "hashRoute": "#/",
+    "siteId": "warm-even-in-winter",
+    "title": "冬だが暖かい — Warm Even in Winter"
+  },
+  "target": {
+    "tag": "div",
+    "explicitRole": null,
+    "implicitRole": "generic",
+    "nameHint": null,
+    "nameSource": null,
+    "textExcerpt": "Golden Hour Still Water Deep Woods Quiet Dawn",
+    "id": null,
+    "classes": ["flex", "items-center", "gap-4", "sm:gap-6", "mt-7"],
+    "rect": { "x": 432, "y": 686, "width": 420, "height": 16 },
+    "attrs": {}
+  },
+  "ancestors": [
+    {
+      "tag": "div",
+      "role": null,
+      "classes": ["flex-1", "flex", "flex-col", "items-center", "justify-center"],
+      "siblingCount": 1
+    },
+    {
+      "tag": "div",
+      "role": null,
+      "classes": ["relative", "z-[2]", "flex", "flex-col", "h-full"],
+      "siblingCount": 0
+    }
+  ],
+  "facts": {
+    "isFocusable": false,
+    "hasHref": false,
+    "siblingCount": 2,
+    "inSvg": false,
+    "boundary": null,
+    "landmark": null,
+    "directButtonCount": 4,
+    "directLinkCount": 0,
+    "directIconLinkCount": 0,
+    "childNameHints": ["Golden Hour", "Still Water", "Deep Woods", "Quiet Dawn"]
+  },
+  "designDecision": "recognized",
+  "candidates": [
+    {
+      "termId": "scene-switcher",
+      "kind": "design-pattern",
+      "labelZh": "场景切换器",
+      "labelEn": "Scene switcher",
+      "confidence": "high",
+      "reason": "站点 = warm-even-in-winter；路由 #/；容器直属 4 个按钮；按钮名称属于场景集合 {Golden Hour, Still Water, Deep Woods, Quiet Dawn}。",
+      "evidenceRefs": [
+        "page.siteId:warm-even-in-winter",
+        "page.hashRoute:#/",
+        "facts.directButtonCount:4",
+        "facts.childNameHints",
+        "rule:warm-home-scene-switcher"
+      ],
+      "scope": "project"
+    }
+  ]
+}
