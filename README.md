@@ -11,7 +11,7 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
   - Warm Even in Winter：https://github.com/yuhuang6009/warm-even-in-winter
   - anno-paper：https://github.com/yuhuang6009/anno-paper
 
-## 当前阶段：第 2 步 · 真实 Edge 实测通过，修复三项，待合入 main 与用户继续试用
+## 当前阶段：第 2 步完成 · v0.1 已合入 main；下一步最小 Agent 桥接验证
 
 | 事项 | 负责 | 状态 |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 | Agent 工作流（请求/答案格式、复制模板、回传调研） | Codex | ✅ [流程与验证](agent-workflow/README.md)已交付，含 Markdown 格式、公开真实页面选区与答案 JSON |
 | Create 调研（两份模板结构） | Codex | ✅ [个人主页与阅读页模板](create-research/README.md)已交付，含线框、原创填充内容和尺寸约束 |
 | Live 扩展 + 判定层实现 | Claude | ✅ 已集成：`claude/live-extension` 并入 Codex 分支并接入 30 条词库；复核四项已修复（见 [集成验收记录](05-Claude-集成验收.md)） |
-| 最终合并与端到端验收 | Claude | 🟡 真实 Edge 实测完成（工具栏点击 + 两站 + impeccable.style + 采纳链路，见 05）；修复合入待用户确认 |
+| 最终合并与端到端验收 | Claude | ✅ v0.1 已合入 `main`（`eb87e72`）：真实 Edge 实测 + Playwright 真扩展回归通过（见 05） |
 
 ## 文件
 
@@ -78,7 +78,8 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 - 用户反馈修复：`includeTitle` 不导出页面标题（`SelectionEvidence.page` 补 `title`）、未识别 chip `? · Unknown ?` 改为「设计用途待确认 · Unconfirmed ?」、采用后 chip 即时刷新；Playwright 真扩展回归 `E2E ALL PASSED`（含刷新后持久化）。
 - 详见 [05-Claude-集成验收.md](05-Claude-集成验收.md)。
 
-## 下一步
+## 下一步（v0.2 · 最小 Agent 桥接）
 
-1. 用户继续试用，确认是否合入 `main`（当前 `claude/live-extension` 领先 4+ 提交）。
-2. 根据试用反馈决定下一版范围（Create 原型、回传桥等仍按原计划后置）。
+1. **本地桥 + 工具协议**：扩展 background 通过本地 WebSocket/HTTP（仅 localhost）连接桥进程；桥把选区请求交给已开启的 Agent 会话（MCP / Codex 插件工具：等待或读取选区、回传答案/选项）。限定「Agent 会话已开启」，不在线时保留复制请求与待处理状态。
+2. **扩展实时面板**：`?` / 「问 Agent」由手动复制改为发送状态 → 实时展示 Agent 回答 → 采用/忽略；支持 Agent 回传多个候选或追问（契约 v0.2 增加可选字段）。
+3. **随后**：按用户试用反馈补充词条（新词条须经用户确认）、本地词条管理（查看/删除已采用词条与绑定）、Create 原型与 Imitate（仍后置）。

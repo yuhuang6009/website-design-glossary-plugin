@@ -71,8 +71,8 @@
 
 ## 5. 尚未闭环（留给下一步）
 
-- 合入 `main`（等用户确认）。
-- 用户继续试用后的产品反馈：术语是否学会、复制描述是否顺手、下一版范围（Create 原型 / 回传桥等仍后置）。
+- ✅ v0.1 已合入 `main`（`eb87e72`，2026-12-27），`claude/live-extension` 与 `codex/terms-workflow-create` 均已在其中。
+- 用户继续试用后的产品反馈：术语是否学会、复制描述是否顺手、下一版范围（v0.2 最小 Agent 桥接优先；Create 原型 / Imitate 仍后置）。
 - 已知契约行为：通用页的纯标题（如 impeccable.style 的 Heading）因没有 design-pattern 证据仍带 `?`，面板同时展示「元素语义：标题 · Heading（高置信度）」。
 
 ## 6. 文件
