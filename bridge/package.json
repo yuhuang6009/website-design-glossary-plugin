@@ -1,0 +1,17 @@
+{
+  "name": "design-term-lens-bridge",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node run.mjs",
+    "pair-code": "node run.mjs --pair-code",
+    "test": "node --test tests/bridge.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "ws": "8.23.4",
+    "zod": "4.6.7"
+  }
+}
