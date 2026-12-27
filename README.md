@@ -11,7 +11,7 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
   - Warm Even in Winter：https://github.com/yuhuang6009/warm-even-in-winter
   - anno-paper：https://github.com/yuhuang6009/anno-paper
 
-## 当前阶段：第 2 步完成 · v0.1 已合入 main；下一步最小 Agent 桥接验证
+## 当前阶段：v0.2 最小 Agent 桥接联调通过（真实 Edge 面板 ↔ 真实 MCP 桥）
 
 | 事项 | 负责 | 状态 |
 | --- | --- | --- |
@@ -22,6 +22,9 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 | Create 调研（两份模板结构） | Codex | ✅ [个人主页与阅读页模板](create-research/README.md)已交付，含线框、原创填充内容和尺寸约束 |
 | Live 扩展 + 判定层实现 | Claude | ✅ 已集成：`claude/live-extension` 并入 Codex 分支并接入 30 条词库；复核四项已修复（见 [集成验收记录](05-Claude-集成验收.md)） |
 | 最终合并与端到端验收 | Claude | ✅ v0.1 已合入 `main`（`eb87e72`）：真实 Edge 实测 + Playwright 真扩展回归通过（见 05） |
+| v0.2 本地桥 + MCP 工具 | Codex | ✅ `bridge/`：回环 WebSocket（默认 `ws://127.0.0.1:17321`）+ stdio MCP（`wait_for_selection` / `read_selection` / `send_answer`）；桥测试 3/3（见 [`bridge/README.md`](bridge/README.md)） |
+| v0.2 扩展桥客户端 + 实时面板 | Claude | ✅ `bridge.js` + background + 面板实时状态 / 答案 / 取消 / 重连 / 复制兜底；单测 + 模拟桥 E2E 通过（见 [08](08-Claude-v0.2扩展侧实现.md)） |
+| v0.2 真实桥联调验收 | Claude | ✅ 真实 Edge 面板 ↔ 真实 `bridge/run.mjs`：配对、MCP 领取 / 回读 / 回传、回执 acknowledged、采用、取消后 `REQUEST_CLOSED`、断线 `browser_offline` + 复制兜底（`REAL BRIDGE EDGE E2E ALL PASSED`） |
 
 ## 文件
 
@@ -34,7 +37,10 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 - `create-research/` — 两份模板的区块结构、示例内容、拖动约束和断点
 - `extension/` — Live MV3 扩展（点选 / 证据 / 规则 / 面板 / 复制与采纳；`extension/README.md` 有安装与测试说明）
 - `05-Claude-集成验收.md` — Claude 的集成记录：复核四项处理、自动化检查与真页面冒烟结果、未闭环项
-- `08-Claude-v0.2扩展侧实现.md` — v0.2 桥接扩展侧：WebSocket 客户端 / 配对 / 实时面板 / 测试结果与待联调事项
+- `06-Codex-v0.1独立复核.md` — Codex 在 `main` 上独立复核 v0.1 规则 / 词库 / 三项修复，并附真实页面请求的独立答复
+- `07-Codex-v0.2-Agent桥接草案.md` — v0.2 接口草案：三个 MCP 工具、WebSocket 事件、配对流程与 `choices` / `followUp` 预留字段
+- `08-Claude-v0.2扩展侧实现.md` — v0.2 扩展侧实现：WebSocket 客户端 / 配对 / 实时面板 / 真实桥联调结果
+- `bridge/` — v0.2 本地桥 + stdio MCP 实现（Codex）；启动、配对与验证见 [`bridge/README.md`](bridge/README.md)
 - `fixtures/` — 契约样例（v0.1）：
   - `selection-evidence.scene-button.json`（Warm 场景切换按钮，recognized）
   - `selection-evidence.scene-switcher.json`（Warm 场景切换器容器，↑ 父级）
@@ -79,12 +85,18 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 - 用户反馈修复：`includeTitle` 不导出页面标题（`SelectionEvidence.page` 补 `title`）、未识别 chip `? · Unknown ?` 改为「设计用途待确认 · Unconfirmed ?」、采用后 chip 即时刷新；Playwright 真扩展回归 `E2E ALL PASSED`（含刷新后持久化）。
 - 详见 [05-Claude-集成验收.md](05-Claude-集成验收.md)。
 
-## 下一步（v0.2 · 最小 Agent 桥接）
+## v0.2 联调结果与使用方式
 
-在 `main` 的 `e437682` 上独立复核了 v0.1，规则测试全过，Agent 工作流 6/6，30 条词库的生成文件一致。见[独立复核](06-Codex-v0.1独立复核.md)、[真实页面请求的独立答复](agent-workflow/examples/warm-hero-canvas-review-answer.json)和[接口草案](07-Codex-v0.2-Agent桥接草案.md)。
+- 真实桥与扩展面板联调通过：真实 Edge headless 加载 `extension/`（临时副本 + 真实 `bridge/run.mjs` stdio MCP），配对、`wait_for_selection` 领取、`read_selection` 回读、非法 / 合法 `send_answer`、`answer.received` 回执（`acknowledged`）、采用、换选区取消（`REQUEST_CLOSED`）、断开（`browser_offline` + 复制兜底）全部通过。
+- 真实 Edge 使用步骤（见 [`bridge/README.md`](bridge/README.md)）：
+  1. `npm ci --prefix bridge --ignore-scripts`
+  2. `codex mcp add dtl_bridge -- node <仓库路径>/bridge/run.mjs --extension-id <Edge 扩展 ID>`（扩展 ID 见 `edge://extensions`）
+  3. 重启使用该 MCP 的 Codex 会话；另开终端运行 `node bridge/run.mjs --pair-code` 取得一次性配对码
+  4. 扩展面板「连接 Agent 桥」填 `ws://127.0.0.1:17321` + 配对码；在 Codex 说「等待下一条术语选区」，浏览器里点「问 Agent（实时）」
+- 首轮只使用 v0.1 的 `AgentRequest` / `AgentAnswer`；`choices` / `followUp` 字段已预留，扩展收到时仅提示后续启用。
 
-本地桥交付在 `codex/v0.2-agent-bridge`，基于 `9673d01`。它监听 `ws://127.0.0.1:17321`，提供 `wait_for_selection`、`read_selection` 和 `send_answer`。配对步骤和验证命令见[本地桥说明](bridge/README.md)。首轮对接仅使用 v0.1 请求和答复，`choices` / `followUp` 预留。
+## 下一步
 
-1. **本地桥 + 工具协议**：扩展 background 通过本地 WebSocket/HTTP（仅 localhost）连接桥进程；桥把选区请求交给已开启的 Agent 会话（MCP / Codex 插件工具：等待或读取选区、回传答案/选项）。限定「Agent 会话已开启」，不在线时保留复制请求与待处理状态。
-2. **扩展实时面板**：`?` / 「问 Agent」由手动复制改为发送状态 → 实时展示 Agent 回答 → 采用/忽略；支持 Agent 回传多个候选或追问（契约 v0.2 增加可选字段）。
-3. **随后**：按用户试用反馈补充词条（新词条须经用户确认）、本地词条管理（查看/删除已采用词条与绑定）、Create 原型与 Imitate（仍后置）。
+1. 用户在自己的 Edge + Codex 会话按上述步骤试用实时桥；反馈交互是否顺手、配对是否清晰。
+2. 根据反馈迭代：`choices` / `followUp` 真正交互、本地词条管理（查看 / 删除已采用词条与绑定）、配对界面与文案优化、词条补充（须经用户确认）。
+3. Create 原型与 Imitate 仍按原计划后置。

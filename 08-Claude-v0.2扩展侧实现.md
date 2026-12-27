@@ -1,9 +1,9 @@
 # 08 · Claude v0.2 桥接扩展侧实现记录
 
 > 基线：`main` @ `9673d01`（含 v0.1 全部实现与严格 `validateAnswer`）
-> 分支：`claude/v0.2-bridge-extension`
-> 对应草案：[07-Codex-v0.2-Agent桥接草案.md](07-Codex-v0.2-Agent桥接草案.md)
-> 状态：扩展侧已实现并用「真实 Edge 扩展 + 本地模拟 WebSocket 桥」跑通；**尚未接 Codex 的真实本地桥 / MCP 工具**。
+> 分支：`claude/v0.2-integration`（合并 `claude/v0.2-bridge-extension` @ `ff6ffbb` 与 `codex/v0.2-agent-bridge` @ `8988f59`）
+> 对应草案：[07-Codex-v0.2-Agent桥接草案.md](07-Codex-v0.2-Agent桥接草案.md) · 本地桥说明：[bridge/README.md](bridge/README.md)
+> 状态：**扩展侧 + Codex 真实本地桥联调通过**（真实 Edge 面板 ↔ 真实 `bridge/run.mjs` MCP 桥，验收第 1–3 条通过）；扩展版本号统一为 `0.2.0`。
 
 ## 1. 实现范围（按 07）
 
@@ -37,11 +37,20 @@
   - 重连：改问题生成新 requestId → 断开 socket → 1s 后 `hello(resumeToken)` → `hello.ok(resumeToken')` → 自动重发活动 `request.submit`；UI 恢复已连接；storage 更新 resumeToken。
   - 断开：清除 resumeToken / sessionId，配置区重新出现，复制兜底仍可用；页面零报错。
 - 原有手动流程 Playwright 回归（includeTitle、手动导入 / 采用 / 刷新后持久化、通用 fallback chip）：E2E ALL PASSED。
+- `node --test bridge/tests/bridge.test.mjs`（Codex 桥）：3/3 通过。
+- **真实桥联调**（Playwright 真实 Edge headless + 真实 `bridge/run.mjs` stdio MCP 子进程；`@modelcontextprotocol/sdk` Client 调三个工具；临时副本扩展 ID 传给 `--extension-id`）：
+  - 用 `node bridge/run.mjs --pair-code` 取 32 位一次性配对码 → 扩展面板填地址 + 配对码 → 真实桥校验 `Origin: chrome-extension://<扩展ID>` 与 `Host` 通过 → 面板已连接；配对码用后失效。
+  - `wait_for_selection` 领取面板提交的 canvas 请求（默认脱敏：无 title / text）；`read_selection` 返回同一快照；面板显示 Agent 已领取。
+  - `send_answer` 先提交缺 `verdict.confidence` 的非法答案 → 桥拒绝且面板不显示；提交合法答案 → 面板显示实时答案；扩展回发 `answer.received`；重复提交同答案查询到 `delivery: acknowledged`。
+  - 面板「采用为新词条」→ chip 更新、storage 写入 user-confirmed 词条与 canvas 绑定。
+  - 换选区 → 扩展发送 `request.cancel` → 旧 claim 的 `send_answer` 返回 `REQUEST_CLOSED`。
+  - 面板断开实时桥 → `wait_for_selection(0)` 返回 `browser_offline`，复制兜底仍在，页面零报错。
+  - 结果：`REAL BRIDGE EDGE E2E ALL PASSED`。
 
-## 3. 需要与 Codex 对齐 / 待联调
+## 3. 已对齐 / 后续事项
 
-1. **默认端口与配对码获取方式**：当前默认 `ws://127.0.0.1:17321` 只是占位；需要 Codex 桥 README 写清启动命令、默认端口、用户从哪里拿到 pairing token（终端输出 / 本地配对页 / 文件等），然后把扩展默认值与提示文案对齐。
-2. **真实桥联调**：用 Codex 的 MCP 本地桥替换模拟桥，跑 07 验收第 1–3 条（正常链路、乱序 / 重试、脱敏与降级）。
-3. **Origin 校验**：扩展后台握手带 `Origin: chrome-extension://<扩展ID>`；本地 unpacked 扩展 ID 由路径决定，桥侧按配对时记录的扩展 ID 校验即可。
-4. **严格校验**：扩展侧 `validateAnswer` 已严格；桥接入口按 07 再做完整校验（白名单、枚举、必填、来源结构、`needsUserConfirmation` 一致性等）。
-5. **后续**：`choices` / `followUp` 真正交互、本地词条管理、版本号提升（当前 manifest 仍为 0.1.0，联调后统一改为 0.2.0）。
+1. **默认端口与配对码**：Codex 桥默认 `ws://127.0.0.1:17321`（与扩展默认一致），配对码用 `node bridge/run.mjs --pair-code` 在 MCP 启动后的终端获取；扩展面板可改地址/端口。README 已对齐。
+2. **真实桥联调**：07 验收第 1–3 条通过；`choices` / `followUp` 首轮只提示预留，待后续实现交互。
+3. **严格校验**：扩展 `validateAnswer` 严格化；真实桥 `send_answer` 也做完整校验（非 HTTPS 来源、缺少字段、scope 不符等会拒绝）。
+4. **Origin 校验**：真实 Edge 后台握手 `Origin: chrome-extension://<扩展ID>` 与桥按 `--extension-id` 校验一致。
+5. **后续**：`choices` / `followUp` 交互、本地词条管理（查看/删除已采用词条与绑定）、Create 原型 / Imitate，以及用户试用反馈的词条补充（须经用户确认）。

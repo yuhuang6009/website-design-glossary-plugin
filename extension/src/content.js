@@ -3,7 +3,7 @@
   if (!DTL || globalThis.__DTL_CONTENT_LOADED) return;
   globalThis.__DTL_CONTENT_LOADED = true;
 
-  const EXT_VERSION = '0.1.0';
+  const EXT_VERSION = '0.2.0';
   const STORE_KEYS = ['dtlUserTerms', 'dtlBindings', 'dtlReqCounter'];
   const DEFAULT_QUESTION = '这个元素在页面里承担什么设计用途？应该叫什么、为什么？怎么用一句话跟 Agent 说？';
 

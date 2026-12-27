@@ -259,7 +259,7 @@
 
     return {
       schemaVersion: '0.1',
-      meta: { extVersion: '0.1.0', capturedAt: new Date().toISOString(), depth },
+      meta: { extVersion: '0.2.0', capturedAt: new Date().toISOString(), depth },
       page,
       target: {
         tag,
