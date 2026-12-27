@@ -52,6 +52,13 @@
   - 真实 Edge 面板 + 代理 B 重跑完整链路：配对（Origin 校验）、`wait_for_selection` 领取默认脱敏 canvas 请求、`read_selection`、非法答案拒绝、合法 `send_answer` → 面板显示 → 回执 `acknowledged` → 采用、换选区取消后旧 claim `REQUEST_CLOSED`、断开 → `browser_offline` + 复制兜底；页面零报错。
   - 结果：`DAEMON REAL BRIDGE EDGE E2E ALL PASSED`；测试用临时端口/状态目录并在结束时 `--stop-daemon` 清理。
 
+### 真实试用发现：MV3 后台空闲休眠导致 `answer.received` 丢失
+
+- 现象：真实 Edge + Codex Desktop 试用中，桥 `send_answer` 返回 accepted 但复查始终 `pending`；面板停在「Agent 已领取请求，正在处理…」且仍显示已连接。
+- 根因：扩展后台 service worker 在无消息 30 秒后被浏览器休眠，WebSocket 被关闭；桥发出的 `answer.ready` 落到已关闭连接，扩展未收到也就没有 `answer.received`。`bridge.js` 之前没有按 `bridge/README.md` 的约定发送 `ping` 保活；CDP 检查时也确实没有运行中的 service worker。
+- 修复：`bridge.js` 在 `hello.ok` 后每 20 秒发送 `{ type: 'ping', sessionId }`（桥回 `pong`，已忽略）；断线/断开/重配时清除保活定时器。`tests/bridge.test.cjs` 增加 ping 断言。
+- 验证：真实 Edge headless 扩展配对后空闲 43 秒（超过 30 秒窗口），期间收到 2 次 ping、WebSocket 未关闭；随后提交请求并收到 `answer.ready`，面板渲染答案并成功回发 `answer.received`（`KEEPALIVE E2E PASSED`）。
+
 ## 3. 已对齐 / 后续事项
 
 1. **默认端口与配对码**：Codex 桥默认 `ws://127.0.0.1:17321`（与扩展默认一致），配对码用 `node bridge/run.mjs --pair-code` 在 MCP 启动后的终端获取；扩展面板可改地址/端口。README 已对齐。

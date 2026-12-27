@@ -24,6 +24,8 @@
     const clearTimer = options.clearTimer || (id => clearTimeout(id));
     const reconnectDelays = Array.isArray(options.reconnectDelays) ? options.reconnectDelays : DEFAULT_RECONNECT_DELAYS;
     const connectTimeoutMs = Number(options.connectTimeoutMs) > 0 ? Number(options.connectTimeoutMs) : 8000;
+    const pingIntervalMs =
+      options.pingIntervalMs === 0 ? 0 : Number(options.pingIntervalMs) > 0 ? Number(options.pingIntervalMs) : 20000;
 
     let config = { url: DEFAULT_URL, resumeToken: null, sessionId: null };
     let ws = null;
@@ -34,6 +36,7 @@
     let attempt = 0;
     let reconnectTimer = null;
     let authTimer = null;
+    let pingTimer = null;
     let closedByUs = false;
     let activeRequest = null;
     let pendingAcks = new Map();
@@ -80,8 +83,27 @@
       }
     }
 
+    function clearPing() {
+      if (pingTimer) {
+        clearTimer(pingTimer);
+        pingTimer = null;
+      }
+    }
+
+    function schedulePing() {
+      clearPing();
+      if (!pingIntervalMs || status !== 'connected' || !ws) return;
+      pingTimer = setTimer(() => {
+        pingTimer = null;
+        if (status !== 'connected' || !ws) return;
+        sendRaw({ type: 'ping', sessionId: config.sessionId });
+        schedulePing();
+      }, pingIntervalMs);
+    }
+
     function detachSocket() {
       clearAuthTimer();
+      clearPing();
       const old = ws;
       ws = null;
       if (old) {
@@ -124,6 +146,7 @@
       if (ws !== sock) return;
       ws = null;
       clearAuthTimer();
+      clearPing();
       if (closedByUs) {
         closedByUs = false;
         status = 'unpaired';
@@ -233,6 +256,7 @@
         lastError = '';
         status = 'connected';
         await saveConfig({ url: config.url, resumeToken: config.resumeToken, sessionId: config.sessionId });
+        schedulePing();
         emitState();
         if (activeRequest && !activeRequest.final && !activeRequest.cancelled) {
           sendRaw({ type: 'request.submit', sessionId: config.sessionId, requestId: activeRequest.requestId, request: activeRequest.request });
@@ -262,6 +286,7 @@
         notify(out);
         return;
       }
+      if (msg.type === 'pong') return;
       if (msg.type === 'error') {
         const code = typeof msg.code === 'string' && msg.code ? msg.code : 'ERROR';
         const message = typeof msg.message === 'string' && msg.message ? msg.message : code;

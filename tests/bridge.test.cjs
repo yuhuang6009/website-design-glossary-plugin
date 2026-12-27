@@ -82,6 +82,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
     clearTimer: timers.clearTimer,
     reconnectDelays: [100, 200],
     connectTimeoutMs: 5000,
+    pingIntervalMs: 5000,
   });
 
   assert.equal(B.isLoopbackWsUrl('ws://127.0.0.1:17321'), true);
@@ -122,10 +123,14 @@ const tick = () => new Promise(r => setTimeout(r, 0));
   assert.equal(bridge.state().sessionId, 'sess-1');
   assert.equal(stored.resumeToken, 'res-1');
   assert.equal('pairingToken' in stored, false);
-  assert.equal(timers.pending(), 0, 'auth timer cleared after hello.ok');
+  assert.equal(timers.pending(), 1, 'keepalive timer armed after hello.ok');
+  timers.flush();
+  assert.deepStrictEqual(ws.last(), { bridgeVersion: '0.2', type: 'ping', sessionId: 'sess-1' });
+  ws.message({ bridgeVersion: '0.2', type: 'pong', sessionId: 'sess-1' });
+  await tick();
   assert.equal(events[events.length - 1].type, 'DTL_BRIDGE_STATE');
   assert.equal(events[events.length - 1].state.connected, true);
-  console.log('pair hello.ok ok');
+  console.log('pair hello.ok + keepalive ping ok');
 
   // ---- request.submit -> status -> answer.ready -> ack ----
   const req1 = { schemaVersion: '0.1', id: 'req-1', question: 'q', selection: { target: { tag: 'button' } }, privacyFlags: {} };
