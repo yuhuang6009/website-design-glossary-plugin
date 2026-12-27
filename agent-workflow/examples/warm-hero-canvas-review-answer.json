@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "0.1",
+  "requestId": "req-20261227-032",
+  "verdict": {
+    "termId": "hero-description-text-canvas",
+    "zh": "首屏简介文字画布",
+    "en": "Hero description text canvas",
+    "confidence": "high"
+  },
+  "observedFacts": [
+    "选区是 Warm 首页首屏内的 canvas，扩展确认了画布边界，未取得画布内部的绘制对象。",
+    "直接父级是带 .hero-desc 和 role=img 的 p 元素。导出未授权页面文字或标题。",
+    "Warm 首页源码把该 .hero-desc 段落接到 WarpText。项目实现记录说明 WarpText 会向文字容器插入画布。"
+  ],
+  "explanation": "这个画布承担首屏简介文字的视觉渲染。根据父级与项目源码，可以用「首屏简介文字画布」定位它；扩大到所有 Canvas 或把它叫成背景视频会指向不同对象。可以对 Agent 说「只把首页首屏简介的 WarpText 变形幅度降低，保留原有文案、降级呈现和可访问名称」。",
+  "sources": [
+    {
+      "title": "Warm 首页的 .hero-desc 与 data-warp-text",
+      "url": "https://github.com/yuhuang6009/warm-even-in-winter/blob/ccfffa04f238e3c8682f56e886d2fe3a74bdfae5/src/pages/Home.tsx#L291-L303"
+    },
+    {
+      "title": "Warm 的 WarpText 移植记录",
+      "url": "https://github.com/yuhuang6009/warm-even-in-winter/blob/ccfffa04f238e3c8682f56e886d2fe3a74bdfae5/REACT_BITS_NOTES.md#L10-L21"
+    }
+  ],
+  "suggestedTermEntry": {
+    "schemaVersion": "0.1",
+    "id": "hero-description-text-canvas",
+    "zh": "首屏简介文字画布",
+    "en": "Hero description text canvas",
+    "aliases": ["首屏描述画布", "简介 WarpText 字效"],
+    "category": "motion",
+    "definition": "Warm 首页用于渲染首屏简介文字动效的 Canvas 画布。",
+    "why": "本次画布位于 .hero-desc 段落内，该段落在首页源码里启用了 WarpText。两条证据共同限定了它的用途。",
+    "confusedWith": [
+      {
+        "name": "Canvas 画布",
+        "en": "Canvas",
+        "difference": "Canvas 描述容器类型。这个项目词定位到首页简介的渲染层。"
+      },
+      {
+        "name": "首屏背景视频",
+        "en": "Hero background video",
+        "difference": "背景视频属于独立的 video 图层。此画布位于简介段落里。"
+      }
+    ],
+    "describeForAgent": "只调整首页首屏简介的 WarpText 变形幅度，保留原有文案、降级呈现和可访问名称。",
+    "evidenceRule": "限定 warm-even-in-winter 首页 #/，目标为 canvas，直接父级是 .hero-desc，且有项目源码支持该容器使用 WarpText。",
+    "source": [
+      {
+        "title": "Warm 首页源码",
+        "url": "https://github.com/yuhuang6009/warm-even-in-winter/blob/ccfffa04f238e3c8682f56e886d2fe3a74bdfae5/src/pages/Home.tsx#L291-L303",
+        "type": "project"
+      }
+    ],
+    "scope": { "site": "warm-even-in-winter", "route": "#/" },
+    "status": "proposed"
+  },
+  "needsUserConfirmation": true
+}
