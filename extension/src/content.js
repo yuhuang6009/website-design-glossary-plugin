@@ -62,7 +62,7 @@
     if (p) return { zh: p.labelZh, en: p.labelEn, unknown: false, primary: p };
     const e = elementPrimary(result);
     if (e) return { zh: e.labelZh, en: e.labelEn, unknown: true, primary: null };
-    return { zh: '?', en: 'Unknown', unknown: true, primary: null };
+    return { zh: '设计用途待确认', en: 'Unconfirmed', unknown: true, primary: null };
   }
 
   // ---------- template ----------
@@ -632,6 +632,7 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
     ev.designDecision = res.designDecision;
     s.result = res;
     s.lastRequest = null;
+    positionFor(s, s.lockedEl, s.result);
     renderPanel(s);
     toast(s, `已采用词条：${entry.zh}`);
   }

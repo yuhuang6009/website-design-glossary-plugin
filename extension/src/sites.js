@@ -34,7 +34,7 @@
     return `#${rest}`;
   }
 
-  function resolvePage(loc) {
+  function resolvePage(loc, title) {
     const origin = loc.origin;
     const path = loc.pathname || '/';
     let site = null;
@@ -47,12 +47,14 @@
         }
       }
     }
-    return {
+    const page = {
       origin,
       path,
       hashRoute: site ? normalizeHash(loc.hash, site.routing) : null,
       siteId: site ? site.siteId : null,
     };
+    if (typeof title === 'string') page.title = title;
+    return page;
   }
 
   DTL.SITES = SITES;

@@ -11,7 +11,7 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
   - Warm Even in Winter：https://github.com/yuhuang6009/warm-even-in-winter
   - anno-paper：https://github.com/yuhuang6009/anno-paper
 
-## 当前阶段：第 2 步 · 集成完成，待 Edge 手工验收与用户试用
+## 当前阶段：第 2 步 · 真实 Edge 实测通过，修复三项，待合入 main 与用户继续试用
 
 | 事项 | 负责 | 状态 |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 | Agent 工作流（请求/答案格式、复制模板、回传调研） | Codex | ✅ [流程与验证](agent-workflow/README.md)已交付，含 Markdown 格式、公开真实页面选区与答案 JSON |
 | Create 调研（两份模板结构） | Codex | ✅ [个人主页与阅读页模板](create-research/README.md)已交付，含线框、原创填充内容和尺寸约束 |
 | Live 扩展 + 判定层实现 | Claude | ✅ 已集成：`claude/live-extension` 并入 Codex 分支并接入 30 条词库；复核四项已修复（见 [集成验收记录](05-Claude-集成验收.md)） |
-| 最终合并与端到端验收 | Claude | 🟡 自动验收完成（单测 + 真页面冒烟，见 05）；剩 Edge 加载解压扩展的手工验收 + 用户试用 |
+| 最终合并与端到端验收 | Claude | 🟡 真实 Edge 实测完成（工具栏点击 + 两站 + impeccable.style + 采纳链路，见 05）；修复合入待用户确认 |
 
 ## 文件
 
@@ -74,9 +74,11 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 - 分支 `claude/live-extension` 已并入 `codex/terms-workflow-create`（`462d98f`），词库 30 条经 `extension/scripts/build-terms.mjs` 生成 `extension/src/terms.data.js` 接入。
 - 复核四项已修复：Markdown 对齐 `format-request.mjs` 结构；hash 路由去掉查询段；本地绑定增加 `pageKey` 防跨页同名误命中；`textOf` 跳过 tooltip / opacity:0 等提示文字（Warm 首页图标外链恢复）。
 - `node tests/rules.test.cjs` 全过；`node --test agent-workflow/verify.mjs` 6/6；Playwright 真页面冒烟覆盖场景切换器、首页图标链接 + 图标链接组、控制台玻璃图标组、EN/CN、时间线、通用歧义 + `?` 复制、粘贴采纳再命中、APG Tabs、Esc 与路由变化。
+- 真实 Edge 实测（用户手工 + web-access CDP）：工具栏点击与 warm / anno-paper / impeccable.style 点选正常；真实扩展上验证了错误 requestId 拒绝、合法 AgentAnswer 导入、采用新词条、再命中与 `chrome.storage.local` 持久化；测试数据已清理。
+- 用户反馈修复：`includeTitle` 不导出页面标题（`SelectionEvidence.page` 补 `title`）、未识别 chip `? · Unknown ?` 改为「设计用途待确认 · Unconfirmed ?」、采用后 chip 即时刷新；Playwright 真扩展回归 `E2E ALL PASSED`（含刷新后持久化）。
 - 详见 [05-Claude-集成验收.md](05-Claude-集成验收.md)。
 
 ## 下一步
 
-1. 用户在 Edge 加载 `extension/`（加载已解压的扩展程序）实测工具栏点击与真实剪贴板 / 刷新后的本地词条持久化。
-2. 试用后确认下一版范围并合入 `main` / 继续迭代（Create 原型、回传桥等仍按原计划后置）。
+1. 用户继续试用，确认是否合入 `main`（当前 `claude/live-extension` 领先 4+ 提交）。
+2. 根据试用反馈决定下一版范围（Create 原型、回传桥等仍按原计划后置）。

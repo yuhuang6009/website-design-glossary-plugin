@@ -184,6 +184,12 @@ for (const [file, decision, expected] of cases) {
   const warm = DTL.resolvePage({ origin: 'https://yuhuang6009.github.io', pathname: '/warm-even-in-winter/', hash: '' });
   assert.equal(warm.siteId, 'warm-even-in-winter');
   assert.equal(warm.hashRoute, '#/');
+  assert.equal('title' in warm, false);
+  const warmTitled = DTL.resolvePage(
+    { origin: 'https://yuhuang6009.github.io', pathname: '/warm-even-in-winter/', hash: '' },
+    '冬だが暖かい — Warm Even in Winter',
+  );
+  assert.equal(warmTitled.title, '冬だが暖かい — Warm Even in Winter');
   const anno = DTL.resolvePage({ origin: 'https://yuhuang6009.github.io', pathname: '/anno-paper/', hash: '#/reading?lang=zh' });
   assert.equal(anno.siteId, 'anno-paper');
   assert.equal(anno.hashRoute, '#/reading');

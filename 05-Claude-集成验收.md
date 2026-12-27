@@ -38,13 +38,44 @@
 | APG Tabs 示例页 | 标签页（Tabs 模式） · Tabs pattern |
 | 退出 / 路由 | Esc 移除 `#dtl-root` 并恢复 cursor；`#/console` → `#/` 路由变化正常；页面零报错 |
 
-## 4. 尚未闭环（留给下一步）
+## 4. 真实 Edge 试用验证（2026-12-27）
 
-- **真实 Edge 加载解压扩展 + 工具栏点击（activeTab → scripting.executeScript 注入）**：自动冒烟用页面内 mock chrome 验证了 content script；工具栏点击这一薄层需按 `extension/README.md` 手工加载 `extension/` 实测（加载 → 点图标 → 点选 → Esc）。
-- 刷新页面后 user-confirmed 词条持久化（`chrome.storage.local`）在浏览器实测中的完整走查。
-- 用户试用反馈：术语是否学会、复制描述是否顺手、下一版范围。
+用户先在 Edge 加载解压扩展，手工确认工具栏点击（activeTab → scripting 注入）可用，并在 warm 首页、`#/console`、anno-paper 与 impeccable.style 试用，功能区块识别正常。随后 Claude 用 web-access（CDP 连接用户日常 Edge）在真实扩展上走完剩余链路：
 
-## 5. 文件
+| 验证 | 结果 |
+| --- | --- |
+| 工具栏点击 + 真实点选（用户手工） | ✅ 在 warm / anno-paper / impeccable.style 正常出面板（用户截图确认） |
+| 选中 `p.hero-desc[role=img]` 内的 `<canvas>` | ✅ chip「Canvas 画布 · Canvas?」；候选 Canvas 画布（high）；面板提示设计用途待确认 |
+| 粘贴错误 `requestId` 的答案 | ✅ 拒绝并提示「requestId 不匹配（当前请求 req-…，答案是 req-…）」 |
+| 粘贴合法 AgentAnswer → 导入 | ✅ 显示 Agent 判断 / 解释 / 来源 / 建议新词条（proposed） |
+| 点「采用为新词条」 | ✅ 写入 `chrome.storage.local`：`dtlUserTerms`（`user-confirmed`）+ `dtlBindings`（`pageKey` / `siteId` / `hashRoute` / `anchor`）；卡片与 chip 更新为「Canvas 动效文字 · Animated canvas text」 |
+| 再命中 | ✅ 改选其他元素再指回 canvas → 命中本地词条；Esc 退出恢复页面 |
+| 测试后清理 | ✅ 将 `dtlUserTerms` / `dtlBindings` / `dtlReqCounter` 还原为测试前快照（空 + 55），并退出浮层 |
+
+### 本轮修复（来自用户反馈截图 + 实测）
+
+1. **「包含页面标题」不生效**：`SelectionEvidence.page` 没写 `title`（`resolvePage` 只返回 origin/path/hashRoute/siteId）。现 `buildEvidence` 传入 `document.title`；勾选后隐私提示为「含标题」，预览 JSON 含 `"title": "冬だが暖かい — Warm Even in Winter"`。（`sites.js`、`evidence.js`、单测新增 `resolvePage` title 断言）
+2. **未识别容器的 chip 显示 `? · Unknown ?`**：未命中元素语义时改为「设计用途待确认 · Unconfirmed ?」。（`content.js`）
+3. **采用新词条后 chip 不同步**：`adoptAnswer` 重算后调用 `positionFor`，chip 立即变为新词条。（`content.js`）
+
+### 修复后回归
+
+- `node tests/rules.test.cjs`：ALL TESTS PASSED；`node --test agent-workflow/verify.mjs`：6/6。
+- Playwright 真 Edge（headless，加载真实扩展；为自动注入在临时副本加 `host_permissions`，不改仓库 manifest）：
+  - includeTitle 勾选 → 「将导出：不含页面文字 · 含标题 · 不含查询串 / 原始链接」，预览含页面标题；
+  - 导入答案 → 采用 → chip 立即变为「Canvas 动效文字」→ storage 写入；
+  - 刷新页面 + 重新注入 → 再点 canvas 命中本地词条（持久化）；
+  - 通用页面纯 `<div>` → chip「设计用途待确认 · Unconfirmed ?」；
+  - `E2E ALL PASSED`。
+- 已通过 `edge://extensions` 的「重新加载」让用户 Edge 载入本轮修复（旧注入上下文已失效，下次点工具栏图标即用新代码）。
+
+## 5. 尚未闭环（留给下一步）
+
+- 合入 `main`（等用户确认）。
+- 用户继续试用后的产品反馈：术语是否学会、复制描述是否顺手、下一版范围（Create 原型 / 回传桥等仍后置）。
+- 已知契约行为：通用页的纯标题（如 impeccable.style 的 Heading）因没有 design-pattern 证据仍带 `?`，面板同时展示「元素语义：标题 · Heading（高置信度）」。
+
+## 6. 文件
 
 - 扩展：`extension/manifest.json`、`background.js`、`src/{sites,terms.data,terms,evidence,rules,content}.js`、`scripts/build-terms.mjs`、`README.md`
 - 测试：`tests/rules.test.cjs`

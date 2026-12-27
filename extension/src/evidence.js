@@ -197,7 +197,7 @@
 
   function buildEvidence(el, depth = 0) {
     if (!el || el.nodeType !== 1) return null;
-    const page = DTL.resolvePage(window.location);
+    const page = DTL.resolvePage(window.location, document.title);
     const tag = el.tagName.toLowerCase();
     const rect = el.getBoundingClientRect();
     const name = nameInfo(el);
