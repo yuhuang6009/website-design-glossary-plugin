@@ -96,7 +96,7 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
   1. `npm ci --prefix bridge --ignore-scripts`
   2. `codex mcp add dtl_bridge -- node <仓库路径>/bridge/run.mjs --extension-id <Edge 扩展 ID>`（扩展 ID 见 `edge://extensions`）
   3. 重启 Codex（Desktop 需完全退出重开）并打开使用该 MCP 的会话；另开终端运行 `node bridge/run.mjs --pair-code` 取得一次性配对码（`--daemon-status` 查 PID/端口，`--stop-daemon` 停止清理）
-  4. 扩展面板「连接 Agent 桥」填 `ws://127.0.0.1:17321` + 配对码；在 Codex 说「等待下一条术语选区」，浏览器里点「问 Agent（实时）」
+  4. 扩展面板「连接 Agent 桥」填 `ws://127.0.0.1:17321` + 配对码；在 Codex 输入 `dtl live on`（或 `$dtl-live on`），之后浏览器里每个选区点「问 Agent（实时）」即可连续处理，详见 [`agent-workflow/live.md`](agent-workflow/live.md)
 - 首轮只使用 v0.1 的 `AgentRequest` / `AgentAnswer`；`choices` / `followUp` 字段已预留，扩展收到时仅提示后续启用。
 
 ## 下一步
@@ -104,3 +104,7 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 1. 用户在自己的 Edge + Codex 会话按上述步骤试用实时桥；反馈交互是否顺手、配对是否清晰。
 2. 根据反馈迭代：`choices` / `followUp` 真正交互、本地词条管理（查看 / 删除已采用词条与绑定）、配对界面与文案优化、词条补充（须经用户确认）。
 3. Create 原型与 Imitate 仍按原计划后置。
+
+## License
+
+本项目采用 [Apache License 2.0](LICENSE) 许可，Copyright 2026 yuhuang6009。第三方依赖（如 `bridge/` 下的 npm 包）保留各自原有许可证。
