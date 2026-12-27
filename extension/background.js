@@ -1,3 +1,5 @@
+importScripts('src/bridge.js');
+
 const FILES = [
   'src/sites.js',
   'src/terms.data.js',
@@ -7,6 +9,50 @@ const FILES = [
   'src/content.js',
 ];
 
+const BRIDGE_KEY = 'dtlBridgeConfig';
+const DTL_BRIDGE = globalThis.__DTL_BRIDGE;
+
+async function broadcast(msg) {
+  try {
+    const tabs = await chrome.tabs.query({});
+    for (const tab of tabs) {
+      if (!tab || !tab.id) continue;
+      try {
+        await chrome.tabs.sendMessage(tab.id, msg);
+      } catch {
+        /* 该 tab 没有注入内容脚本 */
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+const bridge = DTL_BRIDGE.createBridge({
+  WebSocketImpl: typeof WebSocket !== 'undefined' ? WebSocket : null,
+  loadConfig: async () => {
+    const r = await chrome.storage.local.get(BRIDGE_KEY);
+    return r[BRIDGE_KEY] || {};
+  },
+  saveConfig: async cfg => {
+    await chrome.storage.local.set({ [BRIDGE_KEY]: cfg });
+  },
+  notify: msg => {
+    broadcast(msg);
+  },
+});
+
+bridge.init().catch(() => {});
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || typeof msg.type !== 'string' || !msg.type.startsWith('DTL_BRIDGE_')) return;
+  bridge
+    .handleContentMessage(msg, sender)
+    .then(res => sendResponse(res))
+    .catch(err => sendResponse({ ok: false, error: err && err.message ? err.message : String(err) }));
+  return true;
+});
+
 async function ping(tabId) {
   try {
     return await chrome.tabs.sendMessage(tabId, { type: 'DTL_PING' });
@@ -15,7 +61,7 @@ async function ping(tabId) {
   }
 }
 
-chrome.action.onClicked.addListener(async (tab) => {
+chrome.action.onClicked.addListener(async tab => {
   if (!tab || !tab.id) return;
   const tabId = tab.id;
   try {

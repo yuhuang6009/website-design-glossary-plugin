@@ -34,6 +34,7 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 - `create-research/` — 两份模板的区块结构、示例内容、拖动约束和断点
 - `extension/` — Live MV3 扩展（点选 / 证据 / 规则 / 面板 / 复制与采纳；`extension/README.md` 有安装与测试说明）
 - `05-Claude-集成验收.md` — Claude 的集成记录：复核四项处理、自动化检查与真页面冒烟结果、未闭环项
+- `08-Claude-v0.2扩展侧实现.md` — v0.2 桥接扩展侧：WebSocket 客户端 / 配对 / 实时面板 / 测试结果与待联调事项
 - `fixtures/` — 契约样例（v0.1）：
   - `selection-evidence.scene-button.json`（Warm 场景切换按钮，recognized）
   - `selection-evidence.scene-switcher.json`（Warm 场景切换器容器，↑ 父级）

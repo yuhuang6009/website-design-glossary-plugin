@@ -12,6 +12,19 @@ Live 模式的浏览器扩展：在真实网页上指到元素 → 显示中英�
 
 只申请 `activeTab` + `scripting` + `storage`：不点扩展图标不会在任何页面运行；页面数据默认不导出（导出前有脱敏与预览，可勾选是否带选中文字 / 标题）。
 
+## 实时 Agent 桥（v0.2，扩展侧已实现，待接真实桥）
+
+按 [`07-Codex-v0.2-Agent桥接草案.md`](../07-Codex-v0.2-Agent桥接草案.md) 实现扩展侧：
+
+- 面板「问 Agent（实时）」区域：显示桥状态（未连接 / 连接中 / 已连接 / 重连中 / 连接失败）、连接设置（本机 ws 地址 + 配对码）、问 Agent / 取消请求按钮、状态（发送中 → 排队 → Agent 处理中 → 已收到答复）。
+- 配对后 `background.js` 维护 WebSocket：`hello`（配对码 / 恢复凭证）→ `hello.ok`；`request.submit` / `request.status` / `answer.ready` / `answer.received` / `request.cancel` / `error`；断线按 1s/2s/5s/10s 退避重连，`hello.ok` 后重发未完成请求与待确认回执。
+- 实时答案与手动粘贴共用同一套严格校验（`validateAnswer`）与「采用 / 忽略」；换选区、修改问题 / 文字授权、取消请求或 Esc 退出时发送 `request.cancel`，晚到答案不再显示。
+- 未配对、断线或校验失败时保留「复制给 Agent（Markdown）/ 复制 JSON」离线兜底。
+- 仅允许连接 `ws://127.0.0.1:<port>` / `ws://localhost:<port>`；配对码不持久化，配对成功后存 `dtlBridgeConfig = { url, resumeToken, sessionId }`。默认地址暂用 `ws://127.0.0.1:17321`，可在面板修改，待 Codex 桥 README 公布默认端口与配对码获取方式后对齐。
+- `choices` / `followUp` 首轮只保留字段提示，不做交互。
+
+真实 Edge 后台 WebSocket 握手已确认携带 `Origin: chrome-extension://<扩展ID>` 与 `Host: 127.0.0.1:<端口>`（临时副本测试）。Codex 桥可按已配置的扩展 ID 校验 `Origin`。
+
 ## 功能
 
 - 悬停轮廓 + 彩色标签：已确认（青色） / 用途待确认（琥珀色，带 `?`）。
@@ -45,14 +58,17 @@ extension/
   src/terms.js           把 terms.data.js 装入 DTL.termById
   src/evidence.js        SelectionEvidence 提取、可见文本遍历、ExportedSelectionEvidence 脱敏、Markdown 请求（同 agent-workflow/format-request.mjs）
   src/rules.js           分层规则引擎（element-semantics / design-pattern）、本地绑定（含 pageKey）、答案校验
-  src/content.js         点选、Shadow DOM 浮层、面板、复制 / 粘贴采纳
+  src/bridge.js          v0.2 本地桥客户端：WebSocket 配对/恢复、重连、请求/答案/回执/取消（由 background 加载）
+  src/content.js         点选、Shadow DOM 浮层、面板、复制 / 粘贴采纳、实时 Agent 面板
 tests/rules.test.cjs     Node 单元测试（规则 / 脱敏 / Markdown / 校验 / 站点 / 绑定边界）
+tests/bridge.test.cjs    Node 单元测试（配对 / hello.ok / 请求 / 答案 / ack / 取消 / 重连恢复 / 认证错误）
 ```
 
 ## 测试
 
 ```bash
 node tests/rules.test.cjs
+node tests/bridge.test.cjs
 node --test agent-workflow/verify.mjs   # Codex 工作流 6 项
 ```
 

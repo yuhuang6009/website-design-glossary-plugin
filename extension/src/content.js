@@ -118,6 +118,17 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
 .btn.primary:hover { background: #1e293b; }
 .btn[disabled] { opacity: .45; cursor: default; }
 .agent-box, .answer-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; background: #f8fafc; display: flex; flex-direction: column; gap: 5px; }
+.live-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 8px; background: #fff; display: flex; flex-direction: column; gap: 5px; }
+.live-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #334155; flex-wrap: wrap; }
+.live-head code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #475569; }
+.live-dot { width: 8px; height: 8px; border-radius: 999px; background: #94a3b8; display: inline-block; flex-shrink: 0; }
+.live-dot.on { background: #22c55e; }
+.live-dot.warn { background: #f59e0b; }
+.live-dot.err { background: #ef4444; }
+.live-status { color: #334155; }
+.bridge-input { min-height: 28px; font-size: 11.5px; padding: 4px 7px; }
+.btn.small { padding: 3px 7px; font-size: 11px; }
+.sep { border: none; border-top: 1px solid #e2e8f0; margin: 2px 0; }
 .agent-title { font-size: 12px; font-weight: 700; color: #334155; }
 .check { display: flex; gap: 6px; align-items: center; font-size: 12px; color: #475569; cursor: pointer; }
 .check input { margin: 0; }
@@ -234,11 +245,14 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
 
   function selectChain(s, idx) {
     if (!s.chain.length) return;
+    if (isLivePending(s)) cancelPendingLive(s);
     s.chainIndex = Math.max(0, Math.min(s.chain.length - 1, idx));
     const el = s.chain[s.chainIndex];
     s.answer = null;
+    s.answerSource = null;
     s.answerRaw = '';
     s.answerError = '';
+    s.live = freshLive();
     s.adoptedTermId = null;
     s.lastRequest = null;
     s.question = DEFAULT_QUESTION;
@@ -381,19 +395,108 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
     return s.lastRequest;
   }
 
+  function freshLive() {
+    return { status: 'idle', requestId: null, answerId: null, interaction: null, error: '', request: null };
+  }
+  function isLivePending(s) {
+    return Boolean(s.live && (s.live.status === 'sending' || s.live.status === 'queued' || s.live.status === 'claimed'));
+  }
+  function liveStatusText(s) {
+    switch (s.live && s.live.status) {
+      case 'sending':
+        return '正在发送请求…';
+      case 'queued':
+        return '请求已排队，等待 Agent 读取（在 Agent 会话里说「等下一条网页选区」）。';
+      case 'claimed':
+        return 'Agent 已领取请求，正在处理…';
+      case 'answered':
+        return '已收到 Agent 答复。';
+      case 'cancelled':
+        return '请求已取消。';
+      case 'expired':
+        return '请求已过期，可重新提问或复制请求。';
+      case 'ignored':
+        return '已忽略 Agent 建议。';
+      case 'error':
+        return s.live.error || '实时请求失败，可重试或复制请求。';
+      default:
+        return '';
+    }
+  }
+  function bridgeStatusLabel(b) {
+    switch (b && b.status) {
+      case 'connected':
+        return '已连接';
+      case 'connecting':
+        return '连接中…';
+      case 'reconnecting':
+        return '重连中…';
+      case 'error':
+        return '连接失败';
+      default:
+        return '未连接';
+    }
+  }
+  function renderLiveBox(s) {
+    const b = s.bridge || { status: 'unpaired' };
+    const connected = Boolean(b.connected);
+    const dotClass = connected ? 'on' : b.status === 'connecting' || b.status === 'reconnecting' ? 'warn' : b.status === 'error' ? 'err' : '';
+    let html = `<div class="live-box">`;
+    html += `<div class="live-head"><span class="live-dot ${dotClass}"></span><span>实时 Agent：${esc(bridgeStatusLabel(b))}</span>${
+      b.sessionId ? `<code>${esc(String(b.sessionId).slice(0, 14))}</code>` : ''
+    }</div>`;
+    if (connected) {
+      const pending = isLivePending(s);
+      const asked = pending || (s.live && s.live.status === 'answered');
+      html += `<div class="row-btns"><button type="button" class="btn primary" data-action="ask-live">${
+        asked ? '重新问 Agent' : '问 Agent（实时）'
+      }</button>${pending ? '<button type="button" class="btn" data-action="cancel-live">取消请求</button>' : ''}</div>`;
+      if (s.live && s.live.status !== 'idle' && s.live.status !== 'error') html += `<p class="meta-line live-status">${esc(liveStatusText(s))}</p>`;
+      if (s.live && s.live.error) html += `<p class="msg">${esc(s.live.error)}</p>`;
+      if (s.live && s.live.interaction && (s.live.interaction.choices || s.live.interaction.followUp)) {
+        html += `<p class="meta-line">Agent 返回了可选交互（choices / followUp 将于后续版本启用）。</p>`;
+      }
+      html += `<div class="row-btns"><button type="button" class="btn small" data-action="bridge-disconnect">断开实时桥</button></div>`;
+    } else {
+      html += `<p class="meta-line">${
+        b.status === 'connecting' || b.status === 'reconnecting'
+          ? '正在连接本地 Agent 桥…'
+          : '尚未配对本地桥；配对后可把当前选区实时发给 Agent，离线仍可复制请求。'
+      }</p>`;
+      html += `<div class="row-btns"><button type="button" class="btn" data-action="bridge-toggle">${
+        s.bridgeForm.open ? '收起连接设置' : '连接 Agent 桥'
+      }</button></div>`;
+      if (s.bridgeForm.open) {
+        const urlVal = s.bridgeForm.url || b.url || b.defaultUrl || 'ws://127.0.0.1:17321';
+        html += `<input class="q-input bridge-input" data-field="bridgeUrl" placeholder="ws://127.0.0.1:17321" value="${esc(urlVal)}">`;
+        html += `<input class="q-input bridge-input" data-field="bridgeToken" placeholder="本地桥提供的配对码" value="${esc(s.bridgeForm.token || '')}">`;
+        html += `<div class="row-btns"><button type="button" class="btn primary" data-action="bridge-pair">配对并连接</button></div>`;
+        html += `<p class="meta-line">仅连接本机回环地址；配对成功后使用恢复凭证重连，配对码不写入日志。</p>`;
+      }
+      if (b.lastError) html += `<p class="msg">${esc(b.lastError)}</p>`;
+      if (s.live && s.live.error) html += `<p class="msg">${esc(s.live.error)}</p>`;
+      else if (s.live && s.live.status !== 'idle') html += `<p class="meta-line live-status">${esc(liveStatusText(s))}</p>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
   function renderAgent(s) {
-    const readout = s.lastRequest && s.lastRequest.request ? s.lastRequest.request : ensureRequest(s).request;
+    const readout = ensureRequest(s).request;
     updatePreviewCache(s);
     const flags = readout.privacyFlags;
     return `<div class="agent-box">
-  <div class="agent-title">需要查证？复制给 Agent</div>
+  <div class="agent-title">问 Agent（实时）</div>
+  ${renderLiveBox(s)}
+  <hr class="sep">
+  <div class="agent-title">复制给 Agent（离线兜底）</div>
   <label class="check"><input type="checkbox" data-option="includeText" ${s.options.includeText ? 'checked' : ''}> 包含选中文字（名称 / 摘录）</label>
   <label class="check"><input type="checkbox" data-option="includeTitle" ${s.options.includeTitle ? 'checked' : ''}> 包含页面标题</label>
   <textarea class="q-input" data-field="question" placeholder="你想问 Agent 什么？">${esc(s.question)}</textarea>
   <p class="meta-line" data-slot="privacy">将导出：${flags.containsPageText ? '含选中文字' : '不含页面文字'} · ${flags.containsTitle ? '含标题' : '不含标题'} · 不含查询串 / 原始链接</p>
   <details><summary>预览将复制的内容</summary><pre class="preview">${esc(DTL.buildMarkdown(readout))}</pre></details>
   <div class="row-btns">
-    <button type="button" class="btn primary" data-action="copy-md">复制给 Agent（Markdown）</button>
+    <button type="button" class="btn" data-action="copy-md">复制给 Agent（Markdown）</button>
     <button type="button" class="btn" data-action="copy-json">复制 JSON</button>
   </div>
 </div>`;
@@ -419,46 +522,57 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
     }
   }
 
+  function renderAnswerCard(s, a) {
+    const v = a.verdict || {};
+    const vc = v.confidence === 'high' ? 'high' : v.confidence === 'medium' ? 'medium' : 'low';
+    let html = `<div class="card">`;
+    html += `<div class="term-line"><b>Agent 判断：</b>${esc(v.zh || '')} <span class="term-en">${esc(v.en || '')}</span> <span class="conf ${vc}">${esc(
+      v.confidence || 'unknown',
+    )}</span></div>`;
+    if (Array.isArray(a.observedFacts) && a.observedFacts.length) {
+      html += `<details><summary>观察到的事实</summary><ul class="confused-list">${a.observedFacts
+        .map(f => `<li>${esc(f)}</li>`)
+        .join('')}</ul></details>`;
+    }
+    if (a.explanation) html += `<p class="sub">${esc(a.explanation)}</p>`;
+    if (Array.isArray(a.sources) && a.sources.length) {
+      html += `<p class="meta-line src">来源：${a.sources
+        .map(x => `<a href="${esc(x.url)}" target="_blank" rel="noreferrer">${esc(x.title)}</a>`)
+        .join(' · ')}</p>`;
+    }
+    const t = a.suggestedTermEntry;
+    if (t) {
+      html += `<div class="card primary" style="margin-top:6px"><div class="term-line"><span class="term-zh">${esc(t.zh)}</span><span class="term-en">${esc(t.en)}</span><span class="badge proj">建议新词条</span></div><p class="sub">${esc(
+        t.definition || '',
+      )}</p>`;
+      if (s.adoptedTermId === t.id) {
+        html += `<p class="sub ok">已采用：再次指到同元素时会命中这个本地词条。</p>`;
+      } else {
+        html += `<div class="row-btns"><button type="button" class="btn primary" data-action="adopt">采用为新词条</button><button type="button" class="btn" data-action="ignore">忽略</button></div>`;
+      }
+      html += `</div>`;
+    } else {
+      html += `<p class="meta-line">Agent 未提出新词条建议；结果直接展示。</p>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
   function renderAnswer(s) {
-    let html = `<div class="answer-box">
-  <div class="agent-title">已得到 Agent 答案？粘贴 JSON</div>
+    let html = `<div class="answer-box">`;
+    if (s.answerSource === 'live' && s.answer) {
+      html += `<div class="agent-title">Agent 实时回答</div>`;
+      html += renderAnswerCard(s, s.answer);
+      html += `<div class="row-btns"><button type="button" class="btn small" data-action="clear-live-answer">清除实时回答</button></div>`;
+    }
+    html += `<div class="agent-title">已得到 Agent 答案？粘贴 JSON</div>
   <textarea class="paste" data-field="answer" placeholder='{"schemaVersion":"0.1","requestId":"…",…}'>${esc(s.answerRaw || '')}</textarea>
   <div class="row-btns">
     <button type="button" class="btn" data-action="import-answer">导入答案</button>
-    ${s.answer ? `<button type="button" class="btn" data-action="clear-answer">清除</button>` : ''}
+    ${s.answerSource === 'manual' && s.answer ? `<button type="button" class="btn" data-action="clear-answer">清除</button>` : ''}
   </div>`;
     if (s.answerError) html += `<p class="msg">${esc(s.answerError)}</p>`;
-    const a = s.answer;
-    if (a) {
-      const v = a.verdict || {};
-      const vc = v.confidence === 'high' ? 'high' : v.confidence === 'medium' ? 'medium' : 'low';
-      html += `<div class="card">`;
-      html += `<div class="term-line"><b>Agent 判断：</b>${esc(v.zh || '')} <span class="term-en">${esc(v.en || '')}</span> <span class="conf ${vc}">${esc(v.confidence || 'unknown')}</span></div>`;
-      if (Array.isArray(a.observedFacts) && a.observedFacts.length) {
-        html += `<details><summary>观察到的事实</summary><ul class="confused-list">${a.observedFacts
-          .map(f => `<li>${esc(f)}</li>`)
-          .join('')}</ul></details>`;
-      }
-      if (a.explanation) html += `<p class="sub">${esc(a.explanation)}</p>`;
-      if (Array.isArray(a.sources) && a.sources.length) {
-        html += `<p class="meta-line src">来源：${a.sources
-          .map(x => `<a href="${esc(x.url)}" target="_blank" rel="noreferrer">${esc(x.title)}</a>`)
-          .join(' · ')}</p>`;
-      }
-      const t = a.suggestedTermEntry;
-      if (t) {
-        html += `<div class="card primary" style="margin-top:6px"><div class="term-line"><span class="term-zh">${esc(t.zh)}</span><span class="term-en">${esc(t.en)}</span><span class="badge proj">建议新词条</span></div><p class="sub">${esc(t.definition || '')}</p>`;
-        if (s.adoptedTermId === t.id) {
-          html += `<p class="sub ok">已采用：再次指到同元素时会命中这个本地词条。</p>`;
-        } else {
-          html += `<div class="row-btns"><button type="button" class="btn primary" data-action="adopt">采用为新词条</button><button type="button" class="btn" data-action="ignore">忽略</button></div>`;
-        }
-        html += `</div>`;
-      } else {
-        html += `<p class="meta-line">Agent 未提出新词条建议；结果直接展示。</p>`;
-      }
-      html += `</div>`;
-    }
+    if (s.answerSource === 'manual' && s.answer) html += renderAnswerCard(s, s.answer);
     html += `</div>`;
     return html;
   }
@@ -499,18 +613,191 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
     }
   }
 
+  // ---------- live bridge ----------
+  async function sendBridgeMsg(msg) {
+    try {
+      return await chrome.runtime.sendMessage(msg);
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  }
+  function rerenderAgent(s) {
+    if (!s.evidence) return;
+    const slot = s.shadow && s.shadow.querySelector('[data-slot="agent"]');
+    if (slot) slot.innerHTML = renderAgent(s);
+  }
+  function rerenderAgentAndAnswer(s) {
+    if (!s.evidence) return;
+    rerenderAgent(s);
+    rerenderAnswer(s);
+  }
+  function cancelPendingLive(s) {
+    if (!isLivePending(s)) return;
+    const rid = s.live.requestId;
+    if (rid) sendBridgeMsg({ type: 'DTL_BRIDGE_CANCEL', requestId: rid });
+  }
+  function resetLiveForNewRequest(s) {
+    if (s.live && s.live.status !== 'idle') cancelPendingLive(s);
+    s.live = freshLive();
+    if (s.answerSource === 'live') {
+      s.answer = null;
+      s.answerSource = null;
+      s.adoptedTermId = null;
+    }
+  }
+  function handleBridgeState(s, next) {
+    const prev = s.bridge || {};
+    s.bridge = { ...prev, ...(next || {}) };
+    if (!s.bridgeForm.url) s.bridgeForm.url = s.bridge.url || s.bridge.defaultUrl || '';
+    if (s.bridge.connected) s.bridgeForm.token = '';
+    const becameConnected = !prev.connected && s.bridge.connected;
+    if (becameConnected && isLivePending(s) && s.live.request) {
+      sendBridgeMsg({ type: 'DTL_BRIDGE_SUBMIT', request: s.live.request });
+    }
+    rerenderAgentAndAnswer(s);
+  }
+  async function refreshBridgeState(s) {
+    const res = await sendBridgeMsg({ type: 'DTL_BRIDGE_GET_STATE' });
+    if (session !== s) return;
+    if (res && res.ok && res.state) handleBridgeState(s, res.state);
+  }
+  async function submitLive(s) {
+    if (isLivePending(s)) cancelPendingLive(s);
+    const req = ensureRequest(s).request;
+    s.live = { ...freshLive(), status: 'sending', requestId: req.id, request: req };
+    s.answer = null;
+    s.answerSource = null;
+    s.answerError = '';
+    s.adoptedTermId = null;
+    rerenderAgentAndAnswer(s);
+    const res = await sendBridgeMsg({ type: 'DTL_BRIDGE_SUBMIT', request: req });
+    if (session !== s) return;
+    if (!res || !res.ok) {
+      s.live.status = 'error';
+      s.live.error = (res && res.error) || '实时桥不可用，可改用复制请求';
+      s.live.requestId = null;
+      s.live.request = null;
+      rerenderAgentAndAnswer(s);
+    }
+  }
+  async function cancelLive(s) {
+    if (!isLivePending(s)) return;
+    cancelPendingLive(s);
+    s.live.status = 'cancelled';
+    s.live.requestId = null;
+    s.live.request = null;
+    s.live.answerId = null;
+    s.live.error = '';
+    rerenderAgentAndAnswer(s);
+  }
+  async function pairBridge(s) {
+    const url = String(s.bridgeForm.url || s.bridge.defaultUrl || 'ws://127.0.0.1:17321').trim();
+    const token = String(s.bridgeForm.token || '').trim();
+    if (!token) {
+      s.bridge = { ...s.bridge, lastError: '请输入本地桥提供的配对码' };
+      rerenderAgent(s);
+      return;
+    }
+    s.bridgeForm.url = url;
+    s.bridge = { ...s.bridge, status: 'connecting', lastError: '' };
+    rerenderAgent(s);
+    const res = await sendBridgeMsg({ type: 'DTL_BRIDGE_PAIR', url, pairingToken: token });
+    if (session !== s) return;
+    if (res && res.ok === false) {
+      s.bridge = { ...s.bridge, status: 'error', lastError: res.error || '配对失败' };
+      rerenderAgentAndAnswer(s);
+      return;
+    }
+    if (res && res.state) handleBridgeState(s, res.state);
+  }
+  async function disconnectBridge(s) {
+    if (isLivePending(s)) cancelPendingLive(s);
+    s.live = freshLive();
+    if (s.answerSource === 'live') {
+      s.answer = null;
+      s.answerSource = null;
+      s.adoptedTermId = null;
+    }
+    const res = await sendBridgeMsg({ type: 'DTL_BRIDGE_DISCONNECT' });
+    if (session !== s) return;
+    s.bridgeForm.open = true;
+    s.bridgeForm.token = '';
+    if (res && res.state) handleBridgeState(s, res.state);
+    else rerenderAgentAndAnswer(s);
+  }
+  function handleBridgeStatus(s, msg) {
+    if (!s.live || msg.requestId !== s.live.requestId) return;
+    if (!['queued', 'claimed', 'answered', 'cancelled', 'expired'].includes(msg.state)) return;
+    s.live.status = msg.state;
+    if (msg.state === 'cancelled' || msg.state === 'expired') {
+      s.live.requestId = null;
+      s.live.request = null;
+    }
+    rerenderAgentAndAnswer(s);
+  }
+  function handleBridgeAnswer(s, msg) {
+    if (!s.live || msg.requestId !== s.live.requestId) return;
+    const answer = msg.answer;
+    const v = DTL.validateAnswer(answer);
+    if (!v.ok) {
+      s.live.status = 'error';
+      s.live.error = `Agent 答案校验失败：${v.errors.join('；')}`;
+      s.live.requestId = null;
+      s.live.request = null;
+      rerenderAgentAndAnswer(s);
+      return;
+    }
+    if (answer.requestId !== msg.requestId) {
+      s.live.status = 'error';
+      s.live.error = `requestId 不匹配（当前请求 ${s.live.requestId}，答案是 ${answer.requestId}）`;
+      s.live.requestId = null;
+      s.live.request = null;
+      rerenderAgentAndAnswer(s);
+      return;
+    }
+    sendBridgeMsg({ type: 'DTL_BRIDGE_ACK', requestId: msg.requestId, answerId: msg.answerId });
+    const duplicate = s.live.answerId === msg.answerId && s.answerSource === 'live' && s.answer;
+    s.live.status = 'answered';
+    s.live.answerId = msg.answerId;
+    s.live.interaction = msg.interaction || null;
+    s.live.error = '';
+    s.answer = answer;
+    s.answerSource = 'live';
+    s.answerError = '';
+    if (!duplicate) s.adoptedTermId = null;
+    rerenderAgentAndAnswer(s);
+    if (!duplicate) toast(s, '已收到 Agent 答复');
+  }
+  function handleBridgeError(s, msg) {
+    if (msg.requestId && (!s.live || msg.requestId !== s.live.requestId)) return;
+    const text = `${msg.code || 'ERROR'}: ${msg.message || '实时桥返回错误'}`;
+    if (s.live && (s.live.requestId || isLivePending(s))) {
+      s.live.status = 'error';
+      s.live.error = text;
+      s.live.requestId = null;
+      s.live.request = null;
+    } else {
+      s.bridge = { ...s.bridge, lastError: text };
+    }
+    rerenderAgentAndAnswer(s);
+  }
+
   // ---------- actions ----------
   function handleAction(s, action) {
     if (action === 'exit') return deactivate();
     if (action === 'parent') return stepParent(s);
     if (action === 'child') return stepChild(s);
     if (action === 'reset') {
+      if (isLivePending(s)) cancelPendingLive(s);
       s.lockedEl = null;
       s.chain = [];
       s.chainIndex = 0;
       s.answer = null;
+      s.answerSource = null;
       s.answerRaw = '';
       s.answerError = '';
+      s.live = freshLive();
+      s.adoptedTermId = null;
       s.lastRequest = null;
       s.panel.style.display = 'none';
       return;
@@ -539,16 +826,51 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
     }
     if (action === 'import-answer') return importAnswer(s);
     if (action === 'clear-answer') {
-      s.answer = null;
+      if (s.answerSource === 'manual') {
+        s.answer = null;
+        s.answerSource = null;
+        s.adoptedTermId = null;
+      }
       s.answerError = '';
       rerenderAnswer(s);
       return;
     }
+    if (action === 'ask-live') return submitLive(s);
+    if (action === 'cancel-live') return cancelLive(s);
+    if (action === 'bridge-toggle') {
+      s.bridgeForm.open = !s.bridgeForm.open;
+      if (s.bridgeForm.open && !s.bridgeForm.url) {
+        s.bridgeForm.url = s.bridge.url || s.bridge.defaultUrl || 'ws://127.0.0.1:17321';
+      }
+      rerenderAgent(s);
+      return;
+    }
+    if (action === 'bridge-pair') return pairBridge(s);
+    if (action === 'bridge-disconnect') return disconnectBridge(s);
+    if (action === 'clear-live-answer') {
+      if (s.answerSource === 'live') {
+        s.answer = null;
+        s.answerSource = null;
+        s.adoptedTermId = null;
+      }
+      if (s.live.status === 'answered' || s.live.status === 'ignored') s.live.status = 'idle';
+      s.live.answerId = null;
+      s.live.interaction = null;
+      rerenderAgentAndAnswer(s);
+      return;
+    }
     if (action === 'adopt') return adoptAnswer(s);
     if (action === 'ignore') {
+      const wasLive = s.answerSource === 'live';
       s.answer = null;
+      s.answerSource = null;
       s.answerError = '';
-      rerenderAnswer(s);
+      s.adoptedTermId = null;
+      if (wasLive) {
+        s.live.status = 'ignored';
+        s.live.interaction = null;
+      }
+      rerenderAgentAndAnswer(s);
       toast(s, '已忽略 Agent 建议');
       return;
     }
@@ -563,27 +885,33 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
       obj = JSON.parse(raw);
     } catch (err) {
       s.answerError = `不是合法 JSON：${err && err.message ? err.message : err}`;
-      s.answer = null;
+      if (s.answerSource === 'manual') s.answer = null;
       rerenderAnswer(s);
       return;
     }
     const v = DTL.validateAnswer(obj);
     if (!v.ok) {
       s.answerError = `结构校验失败：${v.errors.join('；')}`;
-      s.answer = null;
+      if (s.answerSource === 'manual') s.answer = null;
       rerenderAnswer(s);
       return;
     }
     const wrap = ensureRequest(s);
     if (obj.requestId !== wrap.id) {
       s.answerError = `requestId 不匹配（当前请求 ${wrap.id}，答案是 ${obj.requestId}）`;
-      s.answer = null;
+      if (s.answerSource === 'manual') s.answer = null;
       rerenderAnswer(s);
       return;
     }
     s.answerError = '';
     s.answer = obj;
+    s.answerSource = 'manual';
     s.adoptedTermId = null;
+    if (s.live.status === 'answered') {
+      s.live.status = 'idle';
+      s.live.answerId = null;
+      s.live.interaction = null;
+    }
     rerenderAnswer(s);
   }
 
@@ -670,15 +998,29 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
       question: DEFAULT_QUESTION,
       lastRequest: null,
       answer: null,
+      answerSource: null,
       answerRaw: '',
       answerError: '',
       adoptedTermId: null,
+      live: freshLive(),
+      bridge: {
+        configured: false,
+        paired: false,
+        connected: false,
+        status: 'unknown',
+        url: '',
+        defaultUrl: 'ws://127.0.0.1:17321',
+        sessionId: null,
+        lastError: '',
+      },
+      bridgeForm: { open: false, url: '', token: '' },
       prevCursor: document.documentElement.style.cursor || '',
       listeners: [],
       toastTimer: 0,
     };
     session = s;
     document.documentElement.style.cursor = 'crosshair';
+    refreshBridgeState(s);
     loadStore().then(() => {
       if (session === s && s.lockedEl && document.contains(s.lockedEl)) selectChain(s, s.chainIndex);
     });
@@ -738,10 +1080,17 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
         return;
       }
       // SPA 路由切换后原元素可能已卸载：清理旧选区与浮层，等用户重新指选
+      if (isLivePending(s)) cancelPendingLive(s);
       s.lockedEl = null;
       s.chain = [];
       s.chainIndex = 0;
       s.hoverEl = null;
+      s.answer = null;
+      s.answerSource = null;
+      s.answerError = '';
+      s.live = freshLive();
+      s.lastRequest = null;
+      s.adoptedTermId = null;
       s.panel.style.display = 'none';
       s.outline.style.display = 'none';
       s.chip.style.display = 'none';
@@ -758,11 +1107,16 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
       const t = e.target;
       if (!t || !t.dataset) return;
       if (t.dataset.option) {
+        resetLiveForNewRequest(s);
         s.options[t.dataset.option] = Boolean(t.checked);
-        updatePreview(s);
+        rerenderAgentAndAnswer(s);
       } else if (t.dataset.field === 'question') {
-        s.question = t.value;
-        updatePreview(s);
+        if (t.value !== s.question) {
+          resetLiveForNewRequest(s);
+          s.question = t.value;
+          updatePreview(s);
+          rerenderAnswer(s);
+        }
       }
     });
 
@@ -770,7 +1124,22 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
       const t = e.target;
       if (!t || !t.dataset) return;
       if (t.dataset.field === 'answer') s.answerRaw = t.value;
-      else if (t.dataset.field === 'question') s.question = t.value;
+      else if (t.dataset.field === 'question') {
+        if (t.value !== s.question && s.live.status !== 'idle') {
+          if (isLivePending(s)) cancelPendingLive(s);
+          s.live = freshLive();
+          if (s.answerSource === 'live') {
+            s.answer = null;
+            s.answerSource = null;
+            s.adoptedTermId = null;
+          }
+        }
+        s.question = t.value;
+      } else if (t.dataset.field === 'bridgeUrl') {
+        s.bridgeForm.url = t.value;
+      } else if (t.dataset.field === 'bridgeToken') {
+        s.bridgeForm.token = t.value;
+      }
     });
 
     // hint
@@ -790,6 +1159,7 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
   function deactivate() {
     const s = session;
     if (!s) return;
+    if (isLivePending(s)) cancelPendingLive(s);
     for (const [target, type, fn, opts] of s.listeners) {
       try {
         target.removeEventListener(type, fn, opts);
@@ -823,6 +1193,23 @@ summary { cursor: pointer; color: #334155; font-weight: 600; }
       if (session) deactivate();
       else activate();
       sendResponse({ ok: true });
+      return;
+    }
+    if (!session) return;
+    if (msg.type === 'DTL_BRIDGE_STATE') {
+      handleBridgeState(session, msg.state);
+      return;
+    }
+    if (msg.type === 'DTL_BRIDGE_STATUS') {
+      handleBridgeStatus(session, msg);
+      return;
+    }
+    if (msg.type === 'DTL_BRIDGE_ANSWER') {
+      handleBridgeAnswer(session, msg);
+      return;
+    }
+    if (msg.type === 'DTL_BRIDGE_ERROR') {
+      handleBridgeError(session, msg);
     }
   });
 })();
