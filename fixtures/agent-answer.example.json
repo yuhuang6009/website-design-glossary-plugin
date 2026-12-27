@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "0.1",
+  "requestId": "req-20261227-001",
+  "verdict": {
+    "termId": null,
+    "zh": "标签式切换按钮（候选）",
+    "en": "Tab-like toggle buttons (candidate)",
+    "confidence": "low"
+  },
+  "observedFacts": [
+    "选中元素是原生 <button>，无 role=tab，无 aria-selected / aria-pressed",
+    "父容器 .tabs 无 role=tablist，未发现配套的 role=tabpanel",
+    "class 名含 tab 只是样式线索，不能证明它实现了标签页模式"
+  ],
+  "reasoning": "外观像标签页，但缺少 WAI-ARIA Tabs 所需语义，也可能是把一组普通按钮样式化成 tab。建议先确认点击后是否切换面板内容、键盘是否支持方向键；若只是按钮组切换视图，可叫「标签式切换按钮 / tab-like toggle buttons」，若要正式称「标签页（Tabs）」则需要 role=tablist/tab/tabpanel 与 aria-selected 证据。",
+  "sources": [
+    { "title": "W3C WAI-ARIA APG — Tabs Pattern", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" }
+  ],
+  "suggestedTermEntry": null,
+  "needsUserConfirmation": true
+}

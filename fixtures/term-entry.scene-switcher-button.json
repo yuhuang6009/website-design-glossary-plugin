@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "0.1",
+  "id": "scene-switcher-button",
+  "zh": "场景切换按钮",
+  "en": "Scene switcher button",
+  "aliases": ["场景标签", "视频场景切换按钮"],
+  "category": "controls",
+  "definition": "用于在首屏多个背景场景（视频）之间切换的按钮；整组按钮构成「场景切换器」。",
+  "why": "在 Warm 首页里这四个按钮通过 switchVideo(i) 切换背景视频并切换配色，因此承担的是场景切换的设计角色；但它本身是原生 <button>，没有 role=tablist/tab，不能等同于 WAI-ARIA Tabs。",
+  "confusedWith": [
+    {
+      "name": "标签页",
+      "en": "Tab",
+      "difference": "WAI-ARIA Tabs 需要 role=tablist / tab / tabpanel 与 aria-selected；这里没有这些语义，只是视觉上带下划线。"
+    },
+    {
+      "name": "普通按钮",
+      "en": "Button",
+      "difference": "它确实是 button 元素；看不到父级场景切换器上下文时，只应说「按钮」，不要擅自升级为场景切换按钮。"
+    }
+  ],
+  "describeForAgent": "首页首屏的场景切换按钮（四个场景名之一）",
+  "evidenceRule": "scope.site = warm-even-in-winter 且 route = #/ 且 target.tag = button 且父级同级按钮 = 4 且 accessibleName ∈ {Golden Hour, Still Water, Deep Woods, Quiet Dawn}",
+  "source": [
+    {
+      "title": "Warm 首页实现 Home.tsx（VIDEOS / switchVideo / activeVideo）",
+      "url": "https://github.com/yuhuang6009/warm-even-in-winter/blob/main/src/pages/Home.tsx",
+      "type": "project"
+    },
+    {
+      "title": "W3C WAI-ARIA APG — Tabs Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+      "type": "standard"
+    }
+  ],
+  "scope": { "site": "warm-even-in-winter", "route": "#/" },
+  "status": "builtin",
+  "updatedAt": "2026-12-27T13:00:00Z"
+}

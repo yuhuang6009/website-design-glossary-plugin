@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.1.0",
+    "capturedAt": "2026-12-27T13:00:00Z",
+    "depth": 0
+  },
+  "page": {
+    "url": "https://yuhuang6009.github.io/warm-even-in-winter/",
+    "origin": "https://yuhuang6009.github.io",
+    "path": "/warm-even-in-winter/",
+    "hashRoute": "#/",
+    "title": "冬だが暖かい — Warm Even in Winter"
+  },
+  "target": {
+    "tag": "button",
+    "explicitRole": null,
+    "implicitRole": "button",
+    "accessibleName": "Deep Woods",
+    "textExcerpt": "Deep Woods",
+    "id": null,
+    "classes": ["text-sm", "transition-all", "duration-300", "border-b-2", "pb-1"],
+    "rect": { "x": 651, "y": 693, "width": 100, "height": 30 },
+    "attrs": { "type": "button" }
+  },
+  "ancestors": [
+    {
+      "tag": "div",
+      "role": null,
+      "classes": ["flex", "items-center", "gap-4", "sm:gap-6", "mt-7"],
+      "siblingCount": 2,
+      "buttonChildCount": 4
+    },
+    {
+      "tag": "div",
+      "role": null,
+      "classes": ["flex-1", "flex", "flex-col", "items-center", "justify-center"],
+      "siblingCount": 1
+    }
+  ],
+  "facts": {
+    "isFocusable": true,
+    "hasHref": false,
+    "inSvg": false,
+    "inIframe": false,
+    "insideCanvasBoundary": false,
+    "landmark": null
+  },
+  "candidates": [
+    {
+      "termId": "scene-switcher-button",
+      "labelZh": "场景切换按钮",
+      "labelEn": "Scene switcher button",
+      "confidence": "high",
+      "reason": "站点 = warm-even-in-winter；路由 #/；target 是 button；父级同级按钮 = 4；文本属于场景集合 {Golden Hour, Still Water, Deep Woods, Quiet Dawn}。",
+      "evidenceRefs": [
+        "page.hashRoute:#/",
+        "target.tag:button",
+        "ancestors[0].buttonChildCount:4",
+        "rule:warm-home-scene-switcher"
+      ],
+      "scope": "project"
+    },
+    {
+      "termId": "button",
+      "labelZh": "按钮",
+      "labelEn": "Button",
+      "confidence": "medium",
+      "reason": "原生 <button>，隐式 role = button。",
+      "evidenceRefs": ["target.tag:button"],
+      "scope": "generic"
+    }
+  ]
+}

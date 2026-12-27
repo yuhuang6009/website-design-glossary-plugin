@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.1.0",
+    "capturedAt": "2026-12-27T13:05:00Z",
+    "depth": 0
+  },
+  "page": {
+    "url": "https://example.com/generic-page/",
+    "origin": "https://example.com",
+    "path": "/generic-page/",
+    "hashRoute": null,
+    "title": "Generic sample page"
+  },
+  "target": {
+    "tag": "button",
+    "explicitRole": null,
+    "implicitRole": "button",
+    "accessibleName": "Overview",
+    "textExcerpt": "Overview",
+    "id": null,
+    "classes": ["tab", "is-active"],
+    "rect": { "x": 120, "y": 210, "width": 88, "height": 34 },
+    "attrs": { "type": "button" }
+  },
+  "ancestors": [
+    {
+      "tag": "div",
+      "role": null,
+      "classes": ["tabs"],
+      "siblingCount": 1,
+      "buttonChildCount": 3
+    },
+    {
+      "tag": "main",
+      "role": "main",
+      "classes": [],
+      "siblingCount": 2
+    }
+  ],
+  "facts": {
+    "isFocusable": true,
+    "hasHref": false,
+    "inSvg": false,
+    "inIframe": false,
+    "insideCanvasBoundary": false,
+    "landmark": "main"
+  },
+  "candidates": [
+    {
+      "termId": null,
+      "labelZh": "标签页？（候选）",
+      "labelEn": "Tab? (candidate)",
+      "confidence": "low",
+      "reason": "class 名像 tab，但元素无 role=tab、无 aria-selected，父级也无 role=tablist/tabpanel；仅样式线索，不足以确认。",
+      "evidenceRefs": ["target.classes:tab", "规则缺少:role=tablist/tab", "规则缺少:aria-selected"],
+      "scope": "generic"
+    },
+    {
+      "termId": "button",
+      "labelZh": "按钮",
+      "labelEn": "Button",
+      "confidence": "medium",
+      "reason": "原生 <button>，隐式 role = button。",
+      "evidenceRefs": ["target.tag:button"],
+      "scope": "generic"
+    }
+  ]
+}
