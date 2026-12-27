@@ -327,19 +327,54 @@
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, errors: ['答案不是 JSON 对象'] };
     if (obj.schemaVersion !== '0.1') errors.push('schemaVersion 必须为 "0.1"');
     if (typeof obj.requestId !== 'string' || !obj.requestId) errors.push('缺少 requestId');
-    if (!obj.verdict || typeof obj.verdict !== 'object' || typeof obj.verdict.zh !== 'string' || typeof obj.verdict.en !== 'string') {
-      errors.push('缺少 verdict（需含 zh / en / confidence）');
-    }
-    if (obj.explanation !== undefined && typeof obj.explanation !== 'string') errors.push('explanation 必须是字符串');
-    if (obj.suggestedTermEntry != null) {
-      const t = obj.suggestedTermEntry;
-      for (const k of ['id', 'zh', 'en', 'definition', 'why', 'describeForAgent', 'evidenceRule']) {
-        if (typeof t[k] !== 'string' || !t[k]) errors.push(`suggestedTermEntry 缺少 ${k}`);
+    const v = obj.verdict;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) {
+      errors.push('缺少 verdict（需含 termId / zh / en / confidence）');
+    } else {
+      if (!('termId' in v) || !(v.termId === null || typeof v.termId === 'string')) {
+        errors.push('verdict.termId 必须为字符串或 null');
       }
-      if (!Array.isArray(t.source)) errors.push('suggestedTermEntry.source 必须是数组');
-      if (!Array.isArray(t.aliases)) errors.push('suggestedTermEntry.aliases 必须是数组');
-      if (!Array.isArray(t.confusedWith)) errors.push('suggestedTermEntry.confusedWith 必须是数组');
-      if (t.status !== 'proposed') errors.push('suggestedTermEntry.status 必须为 "proposed"');
+      if (typeof v.zh !== 'string') errors.push('verdict.zh 必须是字符串');
+      if (typeof v.en !== 'string') errors.push('verdict.en 必须是字符串');
+      if (!['high', 'medium', 'low', 'unknown'].includes(v.confidence)) {
+        errors.push('verdict.confidence 必须为 high / medium / low / unknown');
+      }
+    }
+    if (!Array.isArray(obj.observedFacts) || obj.observedFacts.some(x => typeof x !== 'string')) {
+      errors.push('observedFacts 必须是字符串数组');
+    }
+    if (typeof obj.explanation !== 'string') errors.push('缺少 explanation');
+    if (!Array.isArray(obj.sources)) {
+      errors.push('缺少 sources 数组');
+    } else {
+      for (const s of obj.sources) {
+        if (!s || typeof s !== 'object' || typeof s.title !== 'string' || typeof s.url !== 'string') {
+          errors.push('sources 每项需含字符串 title / url');
+          break;
+        }
+      }
+    }
+    const t = obj.suggestedTermEntry;
+    if (typeof obj.needsUserConfirmation !== 'boolean') {
+      errors.push('needsUserConfirmation 必须是布尔值');
+    } else if (t != null && obj.needsUserConfirmation !== true) {
+      errors.push('有 suggestedTermEntry 时 needsUserConfirmation 必须为 true');
+    } else if (t == null && obj.needsUserConfirmation !== false) {
+      errors.push('无 suggestedTermEntry 时 needsUserConfirmation 必须为 false');
+    }
+    if (t != null) {
+      if (typeof t !== 'object' || Array.isArray(t)) {
+        errors.push('suggestedTermEntry 必须是对象或 null');
+      } else {
+        for (const k of ['id', 'zh', 'en', 'definition', 'why', 'describeForAgent', 'evidenceRule']) {
+          if (typeof t[k] !== 'string' || !t[k]) errors.push(`suggestedTermEntry 缺少 ${k}`);
+        }
+        if (t.schemaVersion !== '0.1') errors.push('suggestedTermEntry.schemaVersion 必须为 "0.1"');
+        if (!Array.isArray(t.source)) errors.push('suggestedTermEntry.source 必须是数组');
+        if (!Array.isArray(t.aliases)) errors.push('suggestedTermEntry.aliases 必须是数组');
+        if (!Array.isArray(t.confusedWith)) errors.push('suggestedTermEntry.confusedWith 必须是数组');
+        if (t.status !== 'proposed') errors.push('suggestedTermEntry.status 必须为 "proposed"');
+      }
     }
     return { ok: errors.length === 0, errors };
   }

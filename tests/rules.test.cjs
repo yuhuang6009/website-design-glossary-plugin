@@ -146,6 +146,7 @@ for (const [file, decision, expected] of cases) {
   assert.equal(ok.ok, true, JSON.stringify(ok.errors));
   assert.equal(DTL.validateAnswer({ schemaVersion: '0.0' }).ok, false);
   const proposed = {
+    schemaVersion: '0.1',
     id: 'x',
     zh: 'x',
     en: 'x',
@@ -158,25 +159,32 @@ for (const [file, decision, expected] of cases) {
     confusedWith: [],
     status: 'proposed',
   };
+  const baseAnswer = {
+    schemaVersion: '0.1',
+    requestId: 'r',
+    verdict: { termId: 'x', zh: 'x', en: 'x', confidence: 'low' },
+    observedFacts: ['fact'],
+    explanation: 'why',
+    sources: [{ title: 'src', url: 'https://example.com' }],
+    suggestedTermEntry: proposed,
+    needsUserConfirmation: true,
+  };
+  assert.equal(DTL.validateAnswer(baseAnswer).ok, true, JSON.stringify(DTL.validateAnswer(baseAnswer).errors));
+  assert.equal(DTL.validateAnswer({ ...baseAnswer, suggestedTermEntry: { ...proposed, status: 'builtin' } }).ok, false);
+  assert.equal(DTL.validateAnswer({ ...baseAnswer, verdict: { zh: 'x', en: 'x', confidence: 'low' } }).ok, false, 'missing confidence');
+  assert.equal(DTL.validateAnswer({ ...baseAnswer, verdict: { termId: null, zh: 'x', en: 'x', confidence: 'very-high' } }).ok, false, 'bad confidence enum');
+  assert.equal(DTL.validateAnswer({ ...baseAnswer, observedFacts: undefined }).ok, false, 'missing observedFacts');
+  assert.equal(DTL.validateAnswer({ ...baseAnswer, observedFacts: [1] }).ok, false, 'non-string observedFact');
+  assert.equal(DTL.validateAnswer({ ...baseAnswer, explanation: undefined }).ok, false, 'missing explanation');
+  assert.equal(DTL.validateAnswer({ ...baseAnswer, sources: [{ title: 'only title' }] }).ok, false, 'bad source shape');
+  assert.equal(DTL.validateAnswer({ ...baseAnswer, needsUserConfirmation: false }).ok, false, 'proposed without confirmation');
   assert.equal(
-    DTL.validateAnswer({
-      schemaVersion: '0.1',
-      requestId: 'r',
-      verdict: { zh: 'x', en: 'x', confidence: 'low' },
-      suggestedTermEntry: proposed,
-    }).ok,
-    true,
-  );
-  assert.equal(
-    DTL.validateAnswer({
-      schemaVersion: '0.1',
-      requestId: 'r',
-      verdict: { zh: 'x', en: 'x', confidence: 'low' },
-      suggestedTermEntry: { ...proposed, status: 'builtin' },
-    }).ok,
+    DTL.validateAnswer({ ...baseAnswer, suggestedTermEntry: null, needsUserConfirmation: true }).ok,
     false,
+    'no proposal but needsUserConfirmation true',
   );
-  console.log('answer validation ok');
+  assert.equal(DTL.validateAnswer({ ...baseAnswer, suggestedTermEntry: null, needsUserConfirmation: false }).ok, true);
+  console.log('answer validation ok (strict)');
 }
 
 // --- site resolution (incl. hash query redaction) ---

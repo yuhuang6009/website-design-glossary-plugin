@@ -75,7 +75,17 @@
 - 用户继续试用后的产品反馈：术语是否学会、复制描述是否顺手、下一版范围（v0.2 最小 Agent 桥接优先；Create 原型 / Imitate 仍后置）。
 - 已知契约行为：通用页的纯标题（如 impeccable.style 的 Heading）因没有 design-pattern 证据仍带 `?`，面板同时展示「元素语义：标题 · Heading（高置信度）」。
 
-## 6. 文件
+## 6. Codex 独立复核反馈处理（2026-12-27）
+
+Codex 在 `codex/v0.2-agent-bridge-draft`（`179b35a`）的 06 复核记录中指出：`validateAnswer` 会放过缺少 `verdict.confidence`、`observedFacts`、`explanation`、`sources` 等字段的不完整答案。已在 `main` 收紧校验并补负例：
+
+- `verdict` 必须含 `termId`（字符串或 null）、`zh`、`en` 与枚举内 `confidence`（high/medium/low/unknown）
+- `observedFacts` 必须为字符串数组；`explanation` 必须为字符串；`sources` 每项需含字符串 `title` / `url`
+- `needsUserConfirmation` 必须为布尔值，且与是否有 `suggestedTermEntry` 一致
+- `suggestedTermEntry` 增加 `schemaVersion: '0.1'` 校验
+- Codex 的独立样例 `warm-hero-canvas-review-answer.json` 通过严格校验
+
+## 7. 文件
 
 - 扩展：`extension/manifest.json`、`background.js`、`src/{sites,terms.data,terms,evidence,rules,content}.js`、`scripts/build-terms.mjs`、`README.md`
 - 测试：`tests/rules.test.cjs`
