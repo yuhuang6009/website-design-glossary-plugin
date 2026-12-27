@@ -1,15 +1,106 @@
-# 网站设计术语插件 · 协同构建
+# 网站设计术语插件 · Design Term Lens
 
-Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工作副本）。
+在真实网页上指到元素 → 看懂它的中英文设计术语、证据，以及怎么用一句话跟 Agent 说。仓库包含 Edge/Chrome MV3 扩展、本地 Agent 桥（Codex MCP + 常驻 daemon）、30 条术语词库、`dtl-live` 待命 Skill，以及与 Codex 协同构建的过程记录。
 
 - GitHub 仓库：https://github.com/yuhuang6009/website-design-glossary-plugin
+- 网站设计术语手册：https://github.com/yuhuang6009/website-design-glossary
+- Warm Even in Winter：https://github.com/yuhuang6009/warm-even-in-winter
+- anno-paper：https://github.com/yuhuang6009/anno-paper
+- 许可：[Apache License 2.0](LICENSE)
+
+## 安装与使用（面向使用者）
+
+### 它能做什么
+
+- 在任意网页上点选元素，显示中英文术语、定义、为什么这么叫、容易混淆的概念、证据与「一句话跟 Agent 说」；`↑ 父级 / ↓ 子级` 可切到容器/子元素。
+- 内置 30 条术语（22 条通用 + 8 条作者站点项目词）；其他网站上的通用元素（按钮、链接、输入框、标签页、卡片、Canvas 等）也能按规则识别，没把握时显示 `?` 并列出候选。
+- 可选实时 Agent：把当前选区通过本地桥发给 Codex，Codex 回传判断与建议词条，你在面板上点「采用 / 忽略」；新词条只存在你的浏览器本地。
+- 不想接 Agent 时，可复制脱敏请求（Markdown / JSON）给任意 Agent，再粘贴 Agent 返回的答案 JSON 采用。
+
+### 环境要求
+
+- Microsoft Edge 或 Chrome（Chromium，支持 Manifest V3）
+- Node.js 22 或更新版本（仅实时桥需要）
+- Codex Desktop 或 Codex CLI（仅实时模式需要）；当前在 Windows + Edge + Codex Desktop 实测通过，macOS / Linux 的桥 daemon 理论可用但未实测
+- 不需要账号；本地桥只监听 `127.0.0.1:17321`
+
+### 1. 安装浏览器扩展
+
+1. 下载或克隆本仓库。
+2. 打开 `edge://extensions/`（Chrome 为 `chrome://extensions/`），打开「开发人员模式」。
+3. 点「加载解压缩的扩展」，选择仓库里的 `extension/` 文件夹。
+4. 点 Edge 工具栏的扩展（拼图）图标，把「术语透镜 · Design Term Lens」固定到工具栏。
+5. 打开任意网页，点工具栏的「术语透镜」图标进入点选：移动鼠标看高亮与标签，点击固定元素打开右侧面板；`Esc` 或面板 `✕` 退出。更细的扩展说明见 [`extension/README.md`](extension/README.md)。
+
+### 2. 使用方式 A：手动复制给 Agent（无需配置 MCP）
+
+1. 固定一个元素后，在面板里确认问题和「包含选中文字 / 包含页面标题」勾选项，并展开「预览将复制的内容」查看脱敏结果。
+2. 点「复制给 Agent（Markdown）」或「复制 JSON」，发给任意 Agent。
+3. 把 Agent 按「答复要求」返回的 `AgentAnswer` JSON 粘贴到面板底部「已得到 Agent 答案？粘贴 JSON」→「导入答案」→「采用为新词条 / 忽略」。
+   请求与答案格式见 [`agent-workflow/README.md`](agent-workflow/README.md)。
+
+### 3. 使用方式 B：实时 Agent（Codex + 本地桥）
+
+1. 在仓库根目录安装桥依赖：
+
+   ```powershell
+   npm ci --prefix bridge --ignore-scripts
+   ```
+
+2. （可选，连续待命模式）安装 `dtl-live` Skill：
+
+   ```powershell
+   $dtlSkillDir = Join-Path $env:USERPROFILE '.agents\skills\dtl-live'
+   New-Item -ItemType Directory -Path $dtlSkillDir -Force | Out-Null
+   Copy-Item -LiteralPath '.agents\skills\dtl-live\SKILL.md' -Destination (Join-Path $dtlSkillDir 'SKILL.md')
+   ```
+
+   若直接在 Codex 中打开本仓库，也会从 `.agents/skills/dtl-live/` 自动加载。
+
+3. 在 `edge://extensions` 找到术语透镜的 32 位扩展 ID，注册 MCP（PowerShell，使用仓库绝对路径）：
+
+   ```powershell
+   $dtlExtensionId = '<Edge 扩展 ID>'
+   $dtlEntry = (Resolve-Path .\bridge\run.mjs).Path
+   codex mcp add dtl_bridge -- node $dtlEntry --extension-id $dtlExtensionId
+   ```
+
+4. 完全退出并重开 Codex（Desktop 需要退出应用，不只是关窗口），打开使用该 MCP 的会话；另开一个终端取一次性配对码：
+
+   ```powershell
+   node .\bridge\run.mjs --pair-code
+   ```
+
+5. 刷新网页 → 点工具栏「术语透镜」图标 → 选元素 → 面板「连接 Agent 桥」填地址 `ws://127.0.0.1:17321` + 配对码 →「配对并连接」。
+
+6. 在 Codex 输入 `dtl live on`（或 `$dtl-live on` / `术语透镜 live on`）进入待命；之后回到 Edge，每个元素选好后点「问 Agent（实时）」，答案会出现在面板里，可连续处理多个选区：
+   - 空等约 10 分钟后暂停；在 Codex 说 `继续`（或 `dtl live continue`）恢复。
+   - `dtl live off`、Codex 的停止按钮，或关闭最后一个术语透镜面板，都会结束待命。
+   - 关闭最后面板后配对会保留，重新打开面板会自动恢复（5 分钟内）；超时重新配对即可。
+
+   桥的详细命令：`node .\bridge\run.mjs --daemon-status`（查看 daemon）、`node .\bridge\run.mjs --stop-daemon`（停止清理）；更多说明见 [`bridge/README.md`](bridge/README.md) 与 [`agent-workflow/live.md`](agent-workflow/live.md)。
+
+### 隐私与安全
+
+- 扩展只申请 `activeTab`、`scripting`、`storage`：不点扩展图标时不会在任何页面运行；`Esc` 退出后页面恢复正常交互。
+- 默认导出脱敏：不包含页面标题、路径、链接原文、元素 id、选中文字/摘录、hash 查询串；勾选「包含选中文字 / 包含页面标题」才会带上对应内容，发送前有预览。
+- 本地桥只监听 `127.0.0.1`，按扩展 ID 校验来源并校验配对码；请求与恢复凭证只在本地。
+- Agent 不会自动改词库：新词条必须由你在面板点「采用」才会写入本地存储。
+
+### 已知限制
+
+- 目前通过「加载已解压的扩展程序」安装，尚未上架 Edge / Chrome 扩展商店。
+- 词库以通用词和作者站点项目词为主；没有专门规则的其他站点会显示元素语义或 `?`，可用实时 Agent 查证后本地采用。
+- 实时模式需要先在 Codex 会话中开启待命（`dtl live on`）；未开启时请求会按队列等待，仍可用复制请求兜底。
+- Create 模板模式与 Imitate 暂未实现（Create 仅有调研文档）。
+
+---
+
+以下为 Claude 与 Codex 的协同构建状态、契约与验收记录，供开发维护参考。
+
 - 上游输入文档（只读，在相邻目录）：
   - `../网站设计术语插件/给协作 Agent 的项目简报.md`
   - `../网站设计术语插件/调研与可行性方案.md`
-- 参考内容：
-  - 网站设计术语手册：https://github.com/yuhuang6009/website-design-glossary
-  - Warm Even in Winter：https://github.com/yuhuang6009/warm-even-in-winter
-  - anno-paper：https://github.com/yuhuang6009/anno-paper
 
 ## 当前阶段：v0.2 最小 Agent 桥接联调通过（真实 Edge 面板 ↔ Codex Desktop 常驻 daemon 桥）
 
@@ -36,7 +127,9 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 - `03-Codex-契约审阅.md` — Codex 的 v0.1 字段建议与样例核对
 - `04-Claude-对契约审阅的回复.md` — Claude 对四项审阅意见的逐项回复与 fixtures 更新说明
 - `terms/` — 首批词库的数据源、规则 ID 协调和扩展对接说明
-- `agent-workflow/` — 请求 Markdown 格式、复制与粘贴样例、回传调研和验证脚本
+- `agent-workflow/` — 请求 Markdown 格式、复制与粘贴样例、回传调研和验证脚本；[`live.md`](agent-workflow/live.md) 为 `dtl-live` 待命 Skill 的使用与验收说明
+- `.agents/skills/dtl-live/SKILL.md` — Codex 连续待命 Skill（`dtl live on/off`）
+- `LICENSE` — Apache License 2.0 全文
 - `create-research/` — 两份模板的区块结构、示例内容、拖动约束和断点
 - `extension/` — Live MV3 扩展（点选 / 证据 / 规则 / 面板 / 复制与采纳；`extension/README.md` 有安装与测试说明）
 - `05-Claude-集成验收.md` — Claude 的集成记录：复核四项处理、自动化检查与真页面冒烟结果、未闭环项
