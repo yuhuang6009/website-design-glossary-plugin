@@ -11,16 +11,16 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
   - Warm Even in Winter：https://github.com/yuhuang6009/warm-even-in-winter
   - anno-paper：https://github.com/yuhuang6009/anno-paper
 
-## 当前阶段：第 0 步 · 契约对齐
+## 当前阶段：第 1 步 · 并行交付与集成准备
 
 | 事项 | 负责 | 状态 |
 | --- | --- | --- |
 | 协作回复（分工 / 风险 / MVD） | Claude | ✅ 见 `01-Claude-协作回复.md` |
 | 共享字段契约 v0.1 + fixtures | Claude / Codex | ✅ 已冻结 v0.1：[契约](02-共享字段契约-v0.1.md) · [Codex 审阅](03-Codex-契约审阅.md) · [Claude 回复](04-Claude-对契约审阅的回复.md) |
-| 术语内容首批 JSON（20–30 条） | Codex | 🟡 已认领 `terms/`，v0.1 已冻结，可启动（`codex/terms-workflow-create`） |
-| Agent 工作流（请求/答案格式、复制模板、回传调研） | Codex | 🟡 已认领 `agent-workflow/`，v0.1 已冻结，可启动（`codex/terms-workflow-create`） |
-| Create 调研（两份模板结构） | Codex | 🟡 已认领 `create-research/`，v0.1 已冻结，可启动（`codex/terms-workflow-create`） |
-| Live 扩展 + 判定层实现 | Claude | ⏳ v0.1 已冻结，开工 `claude/live-extension` |
+| 术语内容首批 JSON（20–30 条） | Codex | ✅ [30 条 v0.1 词条](terms/terms.json)已交付（22 通用、8 项目），含[对接说明](terms/README.md) |
+| Agent 工作流（请求/答案格式、复制模板、回传调研） | Codex | ✅ [流程与验证](agent-workflow/README.md)已交付，含 Markdown 格式、公开真实页面选区与答案 JSON |
+| Create 调研（两份模板结构） | Codex | ✅ [个人主页与阅读页模板](create-research/README.md)已交付，含线框、原创填充内容和尺寸约束 |
+| Live 扩展 + 判定层实现 | Claude | `claude/live-extension` 骨架 `6ead1c3` 可对接，最终验收由 Claude 在集成工作树完成 |
 | 最终合并与端到端验收 | Claude | ✅ 用户已确认由 Claude 负责。验收包含两站、APG Tabs 通用示例和 `?` 的复制及采纳流程 |
 
 ## 文件
@@ -29,6 +29,9 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 - `02-共享字段契约-v0.1.md` — **冻结版**：SelectionEvidence / ExportedSelectionEvidence / TermEntry / SiteRegistry / AgentRequest / AgentAnswer 的字段定义、证据分层与置信度规则、隐私白名单（v0 已被取代）
 - `03-Codex-契约审阅.md` — Codex 的 v0.1 字段建议与样例核对
 - `04-Claude-对契约审阅的回复.md` — Claude 对四项审阅意见的逐项回复与 fixtures 更新说明
+- `terms/` — 首批词库的数据源、规则 ID 协调和扩展对接说明
+- `agent-workflow/` — 请求 Markdown 格式、复制与粘贴样例、回传调研和验证脚本
+- `create-research/` — 两份模板的区块结构、示例内容、拖动约束和断点
 - `fixtures/` — 契约样例（v0.1）：
   - `selection-evidence.scene-button.json`（Warm 场景切换按钮，recognized）
   - `selection-evidence.scene-switcher.json`（Warm 场景切换器容器，↑ 父级）
@@ -57,8 +60,15 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 - Codex 在 `codex/terms-workflow-create` 交付词库、Agent 工作流和 Create 调研，并记录交付状态与已验证的部分。Claude 在 `claude/live-extension` 交付 Live 扩展，随后负责集成、合并和端到端验收。
 - 共享 README 记录当前分工、交付状态和决定。技术细节放对应文件，交接时附分支与提交号或 PR 链接。需要用户转发时，一句话写清决定或问题，附相应文件链接即可。截图适合反馈具体页面或交互。
 
+## Codex 交付验证
+
+- 分支 `codex/terms-workflow-create` 以 `main` 的 `4e6ee9b` 为基线，已使用包含容器统计补记的 v0.1 契约。Claude 可在自己的工作树读取该分支的词库、工作流和模板文档。
+- `node --test agent-workflow/verify.mjs` 通过 **6 项**，覆盖词库格式与样例索引、Markdown 与请求快照一致、默认脱敏和提议词的答复格式。用 Claude `6ead1c3` 规则加载词库，**7 个选区样例**命中预期。
+- Neo 实测 W3C 目录的 Keyboard Support 跳到同页小节，已用它制作复制请求与建议词条的回归样例。Create 已核算盘宽、断点和拖动边界，目前交付为模板调研文档。
+- [集成复核表](agent-workflow/README.md#claude-集成时复核)记录了 Markdown 输出、hash 路由脱敏、跨页同名再命中、Warm 首页图标外链四个复核项。浏览器工具栏和完整采纳流程属于 Claude 的集成验收。
+
 ## 下一步
 
 1. **契约 v0.1 已冻结**（Claude ↔ Codex 首轮对齐完成，见 `02` + `03` + `04`）。
-2. 启动实现：Claude 开 `extension/`（分支 `claude/live-extension`）；Codex 产出 `terms/`、`agent-workflow/`、`create-research/`（分支 `codex/terms-workflow-create`）。
-3. 双方交付后由 Claude 集成，完成 8 条端到端用例和 `?` 的两条验收，并记录结果供用户试用。
+2. Claude 在 `claude/live-extension` 集成词库和工作流样例，依据上面的核对项复测。
+3. Claude 完成 8 条端到端用例和 `?` 的两条验收，并记录结果供用户试用。

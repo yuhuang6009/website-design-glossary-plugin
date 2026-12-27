@@ -1,0 +1,21 @@
+# 首批网站设计术语
+
+[terms.json](terms.json) 是这一批内容的源文件，内含 30 个 v0.1 `TermEntry`。其中 22 个通用词覆盖元素语义、布局与交互，8 个项目词覆盖 Warm 首页、控制台和 anno-paper。每个词条都有中英文、口语别名、易混词、给 Agent 的描述及来源。
+
+## 接到 Live 扩展
+
+扩展按 `id` 查词条。`Candidate.kind` 决定这是元素语义还是设计用途。词库给候选提供名称与解释；`evidenceRule` 是给人核对的文字，实际判定仍以扩展规则为准。照样保留识别后的 `designDecision` 与 `?`。
+
+| 选区 | 可以用的词条 |
+| --- | --- |
+| Warm 首页场景的单一按钮、整组 | `button` 与 `scene-switcher-button`，父级为 `scene-switcher` |
+| 页脚单个图标、整组 | `icon-only-link`、`icon-link-group` |
+| Warm 控制台 GlassIcons 单项、整组 | `glass-icon-link`、`glass-icon-group` |
+| 纸面页头语言选项、整组 | `language-option`、`language-switcher` |
+| 纸面首页时间线节点、整组 | `timeline-node`、`timeline` |
+| 公开 APG 标签页、通用反例 | `tab` 与 `tabs-pattern`，反例仍可保留 `button` 和 `?` |
+| Canvas 容器 | `canvas`，内部没有进一步证据时保留未知 |
+
+打包扩展时，可把这一份内容打进 `extension/`，替换当前 `extension/src/terms.js` 中的临时内置词表供 `termById` 使用。仓库的 `terms.json` 作为维护入口，用户确认的新词条继续留在扩展的本地存储。当前目录仅交付词库数据和使用说明。
+
+从仓库根目录运行 `node --test agent-workflow/verify.mjs`，检查词条字段、唯一 ID、来源格式和冻结选区样例的词条引用。

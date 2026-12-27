@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "0.1",
+  "requestId": "req-20261227-003",
+  "verdict": {
+    "termId": "same-page-anchor-link",
+    "zh": "同页锚点链接",
+    "en": "In-page anchor link",
+    "confidence": "high"
+  },
+  "observedFacts": [
+    "快照里的目标是可聚焦的 a 元素，具有链接语义。",
+    "快照记录 hrefKind=hash，目标属于导航区内的列表项。",
+    "提问者在 W3C 说明页点选 Keyboard Support 后仍在同一文档，跳到了同名小节。"
+  ],
+  "explanation": "元素语义是链接，在这个页面里承担同页目录跳转的用途。快照里的片段类型是线索，实际点击后留在同一文档且命中小节，才让这个判断有足够证据。跟 Agent 说「只改目录里跳到 Keyboard Support 的同页锚点链接，保留它与正文小节的对应关系」即可。",
+  "sources": [
+    { "title": "MDN · HTML 链接与文档片段", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/a" },
+    { "title": "WAI-ARIA APG · 带同页目录的 Tabs 示例", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/examples/tabs-manual/" }
+  ],
+  "suggestedTermEntry": {
+    "schemaVersion": "0.1",
+    "id": "same-page-anchor-link",
+    "zh": "同页锚点链接",
+    "en": "In-page anchor link",
+    "aliases": ["页内锚点链接", "跳到本页小节"],
+    "category": "navigation",
+    "definition": "跳转到当前文档中一个明确位置的链接，例如从页内目录跳到对应的正文小节。",
+    "why": "点击后仍在同一文档，链接的片段定位到一个已确认的页面目标。",
+    "confusedWith": [
+      {
+        "name": "Hash 路由链接",
+        "en": "Hash-route link",
+        "difference": "两者都可使用 #。一个定位当前文档里的位置，另一个可能由路由器切换到新的应用视图。"
+      }
+    ],
+    "describeForAgent": "调整目录里跳到 Keyboard Support 小节的同页锚点链接，改动范围限这个目录项。",
+    "evidenceRule": "已确认同文档的 a 链接，且片段与页面内存在的目标对应。只有 hrefKind=hash 时保留候选。",
+    "source": [
+      { "title": "MDN · HTML 链接与文档片段", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/a", "type": "mdn" }
+    ],
+    "status": "proposed"
+  },
+  "needsUserConfirmation": true
+}
