@@ -1,9 +1,9 @@
 # 08 · Claude v0.2 桥接扩展侧实现记录
 
 > 基线：`main` @ `9673d01`（含 v0.1 全部实现与严格 `validateAnswer`）
-> 分支：`claude/v0.2-integration`（合并 `claude/v0.2-bridge-extension` @ `ff6ffbb` 与 `codex/v0.2-agent-bridge` @ `8988f59`）
+> 分支：`claude/v0.2-integration`（合并 `claude/v0.2-bridge-extension` @ `ff6ffbb`、`codex/v0.2-agent-bridge` @ `8988f59`、`codex/v0.2-bridge-daemon` @ `000190c`）
 > 对应草案：[07-Codex-v0.2-Agent桥接草案.md](07-Codex-v0.2-Agent桥接草案.md) · 本地桥说明：[bridge/README.md](bridge/README.md)
-> 状态：**扩展侧 + Codex 真实本地桥联调通过**（真实 Edge 面板 ↔ 真实 `bridge/run.mjs` MCP 桥，验收第 1–3 条通过）；扩展版本号统一为 `0.2.0`。
+> 状态：**扩展侧 + Codex 真实本地桥 / 常驻 daemon 联调通过**（真实 Edge 面板 ↔ 真实 daemon 桥 + 薄 MCP 代理，验收第 1–3 条与 Desktop 多代理场景通过）；扩展版本号统一为 `0.2.0`。
 
 ## 1. 实现范围（按 07）
 
@@ -46,6 +46,11 @@
   - 换选区 → 扩展发送 `request.cancel` → 旧 claim 的 `send_answer` 返回 `REQUEST_CLOSED`。
   - 面板断开实时桥 → `wait_for_selection(0)` 返回 `browser_offline`，复制兜底仍在，页面零报错。
   - 结果：`REAL BRIDGE EDGE E2E ALL PASSED`。
+- **Codex Desktop daemon 修复复验**（`codex/v0.2-bridge-daemon` @ `000190c`）：
+  - Codex Desktop 会并发启动多个 stdio MCP（`mcpServerStatus/list`、`thread/resume`、prewarm），旧桥把 17321 绑在 MCP 进程内导致首实例被取消、其余 `EADDRINUSE`；改为单例常驻 daemon（WS + 队列 + 配对状态）+ 薄 MCP 代理。
+  - 真实场景模拟：启动 MCP 代理 A（触发 daemon）→ 查 `--daemon-status` / `--pair-code` → 关闭 A → daemon PID 不变、`--pair-code` 仍返回同一配对码 → 启动代理 B attach 到同一 PID。
+  - 真实 Edge 面板 + 代理 B 重跑完整链路：配对（Origin 校验）、`wait_for_selection` 领取默认脱敏 canvas 请求、`read_selection`、非法答案拒绝、合法 `send_answer` → 面板显示 → 回执 `acknowledged` → 采用、换选区取消后旧 claim `REQUEST_CLOSED`、断开 → `browser_offline` + 复制兜底；页面零报错。
+  - 结果：`DAEMON REAL BRIDGE EDGE E2E ALL PASSED`；测试用临时端口/状态目录并在结束时 `--stop-daemon` 清理。
 
 ## 3. 已对齐 / 后续事项
 
@@ -53,4 +58,5 @@
 2. **真实桥联调**：07 验收第 1–3 条通过；`choices` / `followUp` 首轮只提示预留，待后续实现交互。
 3. **严格校验**：扩展 `validateAnswer` 严格化；真实桥 `send_answer` 也做完整校验（非 HTTPS 来源、缺少字段、scope 不符等会拒绝）。
 4. **Origin 校验**：真实 Edge 后台握手 `Origin: chrome-extension://<扩展ID>` 与桥按 `--extension-id` 校验一致。
-5. **后续**：`choices` / `followUp` 交互、本地词条管理（查看/删除已采用词条与绑定）、Create 原型 / Imitate，以及用户试用反馈的词条补充（须经用户确认）。
+5. **Codex Desktop daemon**：`bridge/run.mjs` 现为薄 MCP 代理，自动 attach/拉起单例 daemon；`--daemon-status` / `--stop-daemon` / `--pair-code` 可用；重启 Codex Desktop 不会重置配对（改扩展 ID 或升级桥代码时用 `--stop-daemon`）。
+6. **后续**：`choices` / `followUp` 交互、本地词条管理（查看/删除已采用词条与绑定）、Create 原型 / Imitate，以及用户试用反馈的词条补充（须经用户确认）。

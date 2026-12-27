@@ -11,7 +11,7 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
   - Warm Even in Winter：https://github.com/yuhuang6009/warm-even-in-winter
   - anno-paper：https://github.com/yuhuang6009/anno-paper
 
-## 当前阶段：v0.2 最小 Agent 桥接联调通过（真实 Edge 面板 ↔ 真实 MCP 桥）
+## 当前阶段：v0.2 最小 Agent 桥接联调通过（真实 Edge 面板 ↔ Codex Desktop 常驻 daemon 桥）
 
 | 事项 | 负责 | 状态 |
 | --- | --- | --- |
@@ -23,8 +23,10 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 | Live 扩展 + 判定层实现 | Claude | ✅ 已集成：`claude/live-extension` 并入 Codex 分支并接入 30 条词库；复核四项已修复（见 [集成验收记录](05-Claude-集成验收.md)） |
 | 最终合并与端到端验收 | Claude | ✅ v0.1 已合入 `main`（`eb87e72`）：真实 Edge 实测 + Playwright 真扩展回归通过（见 05） |
 | v0.2 本地桥 + MCP 工具 | Codex | ✅ `bridge/`：回环 WebSocket（默认 `ws://127.0.0.1:17321`）+ stdio MCP（`wait_for_selection` / `read_selection` / `send_answer`）；桥测试 3/3（见 [`bridge/README.md`](bridge/README.md)） |
+| v0.2 Desktop 常驻 daemon + 薄 MCP 代理 | Codex | ✅ `codex/v0.2-bridge-daemon`（`000190c`）：修复 Codex Desktop 并发启动多个 MCP 进程抢占 17321 的问题——单例常驻 daemon 持有 WS / 队列 / 配对状态，MCP 代理 attach 同一 daemon；`--daemon-status` / `--stop-daemon` / `--pair-code` |
 | v0.2 扩展桥客户端 + 实时面板 | Claude | ✅ `bridge.js` + background + 面板实时状态 / 答案 / 取消 / 重连 / 复制兜底；单测 + 模拟桥 E2E 通过（见 [08](08-Claude-v0.2扩展侧实现.md)） |
 | v0.2 真实桥联调验收 | Claude | ✅ 真实 Edge 面板 ↔ 真实 `bridge/run.mjs`：配对、MCP 领取 / 回读 / 回传、回执 acknowledged、采用、取消后 `REQUEST_CLOSED`、断线 `browser_offline` + 复制兜底（`REAL BRIDGE EDGE E2E ALL PASSED`） |
+| v0.2 daemon 多代理 + 真实 Edge 复验 | Claude | ✅ 短命代理关闭后 daemon 存活、第二个代理接入同一 PID；真实 Edge 面板完整流程重跑通过（`DAEMON REAL BRIDGE EDGE E2E ALL PASSED`） |
 
 ## 文件
 
@@ -88,10 +90,11 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 ## v0.2 联调结果与使用方式
 
 - 真实桥与扩展面板联调通过：真实 Edge headless 加载 `extension/`（临时副本 + 真实 `bridge/run.mjs` stdio MCP），配对、`wait_for_selection` 领取、`read_selection` 回读、非法 / 合法 `send_answer`、`answer.received` 回执（`acknowledged`）、采用、换选区取消（`REQUEST_CLOSED`）、断开（`browser_offline` + 复制兜底）全部通过。
+- **Codex Desktop 并发 MCP 修复**：Desktop 会并发启动多个 MCP（`mcpServerStatus/list` / `thread/resume` / prewarm），旧版把 17321 绑在 MCP 进程内导致首个实例被取消、其余 `EADDRINUSE`。现改为单例常驻 daemon + 薄 MCP 代理；短命代理关闭后 daemon 存活，多个代理共享同一 PID/队列/配对状态。
 - 真实 Edge 使用步骤（见 [`bridge/README.md`](bridge/README.md)）：
   1. `npm ci --prefix bridge --ignore-scripts`
   2. `codex mcp add dtl_bridge -- node <仓库路径>/bridge/run.mjs --extension-id <Edge 扩展 ID>`（扩展 ID 见 `edge://extensions`）
-  3. 重启使用该 MCP 的 Codex 会话；另开终端运行 `node bridge/run.mjs --pair-code` 取得一次性配对码
+  3. 重启 Codex（Desktop 需完全退出重开）并打开使用该 MCP 的会话；另开终端运行 `node bridge/run.mjs --pair-code` 取得一次性配对码（`--daemon-status` 查 PID/端口，`--stop-daemon` 停止清理）
   4. 扩展面板「连接 Agent 桥」填 `ws://127.0.0.1:17321` + 配对码；在 Codex 说「等待下一条术语选区」，浏览器里点「问 Agent（实时）」
 - 首轮只使用 v0.1 的 `AgentRequest` / `AgentAnswer`；`choices` / `followUp` 字段已预留，扩展收到时仅提示后续启用。
 
