@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.1.0",
+    "capturedAt": "2026-12-27T13:18:00Z",
+    "depth": 0
+  },
+  "page": {
+    "origin": "https://yuhuang6009.github.io",
+    "path": "/anno-paper/",
+    "hashRoute": "#/",
+    "siteId": "anno-paper",
+    "title": "Huang Yu — Warm Even in Winter"
+  },
+  "target": {
+    "tag": "canvas",
+    "explicitRole": null,
+    "implicitRole": "generic",
+    "nameHint": null,
+    "nameSource": null,
+    "textExcerpt": "",
+    "id": null,
+    "classes": [],
+    "rect": { "x": 0, "y": 0, "width": 1280, "height": 360 },
+    "attrs": {}
+  },
+  "ancestors": [
+    {
+      "tag": "div",
+      "role": null,
+      "classes": ["sky"],
+      "siblingCount": 5
+    },
+    {
+      "tag": "div",
+      "role": null,
+      "classes": ["view", "home"],
+      "siblingCount": 0
+    }
+  ],
+  "facts": {
+    "isFocusable": false,
+    "hasHref": false,
+    "siblingCount": 0,
+    "inSvg": false,
+    "boundary": "canvas",
+    "landmark": null
+  },
+  "designDecision": "unknown",
+  "candidates": [
+    {
+      "termId": "canvas",
+      "kind": "element-semantics",
+      "labelZh": "Canvas 画布",
+      "labelEn": "Canvas",
+      "confidence": "high",
+      "reason": "命中 <canvas> 节点；内部绘制对象无法从 DOM 读取，只能标注整张画布。",
+      "evidenceRefs": ["target.tag:canvas", "facts.boundary:canvas"],
+      "scope": "generic"
+    }
+  ]
+}

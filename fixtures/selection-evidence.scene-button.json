@@ -6,22 +6,23 @@
     "depth": 0
   },
   "page": {
-    "url": "https://yuhuang6009.github.io/warm-even-in-winter/",
     "origin": "https://yuhuang6009.github.io",
     "path": "/warm-even-in-winter/",
     "hashRoute": "#/",
+    "siteId": "warm-even-in-winter",
     "title": "冬だが暖かい — Warm Even in Winter"
   },
   "target": {
     "tag": "button",
     "explicitRole": null,
     "implicitRole": "button",
-    "accessibleName": "Deep Woods",
+    "nameHint": "Deep Woods",
+    "nameSource": "text",
     "textExcerpt": "Deep Woods",
     "id": null,
     "classes": ["text-sm", "transition-all", "duration-300", "border-b-2", "pb-1"],
     "rect": { "x": 651, "y": 693, "width": 100, "height": 30 },
-    "attrs": { "type": "button" }
+    "attrs": {}
   },
   "ancestors": [
     {
@@ -29,7 +30,7 @@
       "role": null,
       "classes": ["flex", "items-center", "gap-4", "sm:gap-6", "mt-7"],
       "siblingCount": 2,
-      "buttonChildCount": 4
+      "directButtonCount": 4
     },
     {
       "tag": "div",
@@ -41,31 +42,36 @@
   "facts": {
     "isFocusable": true,
     "hasHref": false,
+    "siblingCount": 3,
     "inSvg": false,
-    "inIframe": false,
-    "insideCanvasBoundary": false,
+    "boundary": null,
     "landmark": null
   },
+  "designDecision": "recognized",
   "candidates": [
     {
       "termId": "scene-switcher-button",
+      "kind": "design-pattern",
       "labelZh": "场景切换按钮",
       "labelEn": "Scene switcher button",
       "confidence": "high",
-      "reason": "站点 = warm-even-in-winter；路由 #/；target 是 button；父级同级按钮 = 4；文本属于场景集合 {Golden Hour, Still Water, Deep Woods, Quiet Dawn}。",
+      "reason": "站点 = warm-even-in-winter；路由 #/；target 是 button；父级直属按钮 = 4；目标同级元素 = 3；文本属于场景集合 {Golden Hour, Still Water, Deep Woods, Quiet Dawn}。",
       "evidenceRefs": [
+        "page.siteId:warm-even-in-winter",
         "page.hashRoute:#/",
         "target.tag:button",
-        "ancestors[0].buttonChildCount:4",
+        "ancestors[0].directButtonCount:4",
+        "facts.siblingCount:3",
         "rule:warm-home-scene-switcher"
       ],
       "scope": "project"
     },
     {
       "termId": "button",
+      "kind": "element-semantics",
       "labelZh": "按钮",
       "labelEn": "Button",
-      "confidence": "medium",
+      "confidence": "high",
       "reason": "原生 <button>，隐式 role = button。",
       "evidenceRefs": ["target.tag:button"],
       "scope": "generic"

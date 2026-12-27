@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.1.0",
+    "capturedAt": "2026-12-27T13:15:00Z",
+    "depth": 0
+  },
+  "page": {
+    "origin": "https://www.w3.org",
+    "path": "/WAI/ARIA/apg/patterns/tabs/examples/tabs-manual/",
+    "hashRoute": null,
+    "siteId": null,
+    "title": "Tabs Pattern Example | APG | WAI | W3C"
+  },
+  "target": {
+    "tag": "button",
+    "explicitRole": "tab",
+    "implicitRole": "button",
+    "nameHint": "Overview",
+    "nameSource": "text",
+    "textExcerpt": "Overview",
+    "id": null,
+    "classes": [],
+    "rect": { "x": 260, "y": 360, "width": 90, "height": 36 },
+    "attrs": { "ariaSelected": true, "ariaControls": true, "tabIndex": 0 }
+  },
+  "ancestors": [
+    {
+      "tag": "div",
+      "role": "tablist",
+      "classes": [],
+      "siblingCount": 1,
+      "directButtonCount": 3
+    },
+    {
+      "tag": "div",
+      "role": null,
+      "classes": [],
+      "siblingCount": 2
+    }
+  ],
+  "facts": {
+    "isFocusable": true,
+    "hasHref": false,
+    "siblingCount": 2,
+    "inSvg": false,
+    "boundary": null,
+    "landmark": "main"
+  },
+  "designDecision": "recognized",
+  "candidates": [
+    {
+      "termId": "tabs-pattern",
+      "kind": "design-pattern",
+      "labelZh": "标签页（Tabs 模式）",
+      "labelEn": "Tabs pattern",
+      "confidence": "high",
+      "reason": "target 显式 role=tab 且 aria-selected=true；位于 role=tablist 的容器内；存在 aria-controls 引用。当前证据未包含关联的 tabpanel 本身。",
+      "evidenceRefs": [
+        "target.explicitRole:tab",
+        "ancestors[0].role:tablist",
+        "target.attrs.ariaSelected:true",
+        "target.attrs.ariaControls:true"
+      ],
+      "scope": "generic"
+    },
+    {
+      "termId": "tab",
+      "kind": "element-semantics",
+      "labelZh": "标签页角色（tab）",
+      "labelEn": "Tab (role)",
+      "confidence": "high",
+      "reason": "元素显式 role=tab。",
+      "evidenceRefs": ["target.explicitRole:tab"],
+      "scope": "generic"
+    }
+  ]
+}

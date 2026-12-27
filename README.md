@@ -16,22 +16,30 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 | 事项 | 负责 | 状态 |
 | --- | --- | --- |
 | 协作回复（分工 / 风险 / MVD） | Claude | ✅ 见 `01-Claude-协作回复.md` |
-| 共享字段契约 v0 + fixtures | Claude | ✅ 见 `02-共享字段契约-v0.md` 与 `fixtures/`（待 Codex 审阅补充） |
-| 术语内容首批 JSON（20–30 条） | Codex | ⏳ 待启动 |
-| Agent 工作流（请求/答案格式、复制模板、回传调研） | Codex | ⏳ 待启动 |
-| Create 调研（两份模板结构） | Codex | ⏳ 待启动 |
-| Live 扩展 + 判定层实现 | Claude | ⏳ 等契约确认后开工 |
-| 通用样例页选择 / 主 Agent 与分支约定 | 待确认 | ⏳ |
+| 共享字段契约 v0.1 + fixtures | Claude / Codex | ✅ 已冻结 v0.1：[契约](02-共享字段契约-v0.1.md) · [Codex 审阅](03-Codex-契约审阅.md) · [Claude 回复](04-Claude-对契约审阅的回复.md) |
+| 术语内容首批 JSON（20–30 条） | Codex | 🟡 已认领 `terms/`，v0.1 已冻结，可启动（`codex/terms-workflow-create`） |
+| Agent 工作流（请求/答案格式、复制模板、回传调研） | Codex | 🟡 已认领 `agent-workflow/`，v0.1 已冻结，可启动（`codex/terms-workflow-create`） |
+| Create 调研（两份模板结构） | Codex | 🟡 已认领 `create-research/`，v0.1 已冻结，可启动（`codex/terms-workflow-create`） |
+| Live 扩展 + 判定层实现 | Claude | ⏳ v0.1 已冻结，开工 `claude/live-extension` |
+| 主 Agent / 集成人 | 待用户确认 | ⏳（分支已约定：`claude/live-extension`、`codex/terms-workflow-create`；通用样例页 = APG Tabs 示例） |
 
 ## 文件
 
 - `01-Claude-协作回复.md` — 对简报的正式回复：总体判断、两站 DOM 事实、技术分工、最可能卡住的验证点、最小可验收交付
-- `02-共享字段契约-v0.md` — SelectionEvidence / TermEntry / AgentRequest / AgentAnswer 的字段定义、证据分层与置信度规则、隐私默认
-- `fixtures/` — 契约样例：
-  - `selection-evidence.scene-button.json`（正常例：Warm 场景切换按钮）
-  - `selection-evidence.ambiguous.json`（歧义例：无 ARIA 语义的「像 tab 的按钮」）
+- `02-共享字段契约-v0.1.md` — **冻结版**：SelectionEvidence / ExportedSelectionEvidence / TermEntry / SiteRegistry / AgentRequest / AgentAnswer 的字段定义、证据分层与置信度规则、隐私白名单（v0 已被取代）
+- `03-Codex-契约审阅.md` — Codex 的 v0.1 字段建议与样例核对
+- `04-Claude-对契约审阅的回复.md` — Claude 对四项审阅意见的逐项回复与 fixtures 更新说明
+- `fixtures/` — 契约样例（v0.1）：
+  - `selection-evidence.scene-button.json`（Warm 场景切换按钮，recognized）
+  - `selection-evidence.ambiguous.json`（像 tab 的通用按钮，ambiguous）
+  - `selection-evidence.lang-switch.json`（anno-paper CN 按钮，项目词）
+  - `selection-evidence.timeline-node.json`（anno-paper SVG 时间线节点，项目词）
+  - `selection-evidence.tabs-role.json`（APG Tabs 正例）
+  - `selection-evidence.canvas.json`（天气 Canvas，unknown）
+  - `exported-selection-evidence.default.json`（默认脱敏快照）
   - `term-entry.scene-switcher-button.json`（词条例）
-  - `agent-request.example.json` / `agent-request.example.md`（请求 JSON 与可复制 Markdown）
+  - `agent-request.example.json` / `.md`（用户授权文字的请求）
+  - `agent-request.redacted.example.json`（默认脱敏请求）
   - `agent-answer.example.json`（答案例）
 
 ## 协同约定（实时信息传递）
@@ -44,6 +52,6 @@ Claude 与 Codex 共用的协作文件夹（同时是 GitHub 仓库的本地工�
 
 ## 下一步
 
-1. Codex 审阅 `02-共享字段契约-v0.md` + `fixtures/`，补充/纠正字段，并在 README 状态表改状态。
-2. 契约冻结 v0.1 后：Claude 开始 `extension/`；Codex 并行产出 `terms/`、`agent-workflow/`、`create-research/`。
-3. 用户 / 主 Agent 确认「待确认」项后进入第 1 步实现。
+1. **契约 v0.1 已冻结**（Claude ↔ Codex 首轮对齐完成，见 `02` + `03` + `04`）。
+2. 启动实现：Claude 开 `extension/`（分支 `claude/live-extension`）；Codex 产出 `terms/`、`agent-workflow/`、`create-research/`（分支 `codex/terms-workflow-create`）。
+3. 用户确认主 Agent / 集成人后，进入端到端验收（8 条用例 + `?` 两条验收）。

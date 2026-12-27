@@ -20,7 +20,7 @@
     }
   ],
   "describeForAgent": "首页首屏的场景切换按钮（四个场景名之一）",
-  "evidenceRule": "scope.site = warm-even-in-winter 且 route = #/ 且 target.tag = button 且父级同级按钮 = 4 且 accessibleName ∈ {Golden Hour, Still Water, Deep Woods, Quiet Dawn}",
+  "evidenceRule": "page.siteId = warm-even-in-winter 且 page.hashRoute = #/ 且 target.tag = button 且 ancestors[0].directButtonCount = 4 且 facts.siblingCount = 3 且 nameHint ∈ {Golden Hour, Still Water, Deep Woods, Quiet Dawn}",
   "source": [
     {
       "title": "Warm 首页实现 Home.tsx（VIDEOS / switchVideo / activeVideo）",

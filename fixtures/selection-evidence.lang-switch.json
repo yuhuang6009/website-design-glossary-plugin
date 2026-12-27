@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.1.0",
+    "capturedAt": "2026-12-27T13:10:00Z",
+    "depth": 0
+  },
+  "page": {
+    "origin": "https://yuhuang6009.github.io",
+    "path": "/anno-paper/",
+    "hashRoute": "#/",
+    "siteId": "anno-paper",
+    "title": "Huang Yu — Warm Even in Winter"
+  },
+  "target": {
+    "tag": "button",
+    "explicitRole": null,
+    "implicitRole": "button",
+    "nameHint": "CN",
+    "nameSource": "text",
+    "textExcerpt": "CN",
+    "id": null,
+    "classes": ["lang-opt", "is-current"],
+    "rect": { "x": 1218, "y": 22, "width": 26, "height": 18 },
+    "attrs": { "type": "button", "ariaPressed": true }
+  },
+  "ancestors": [
+    {
+      "tag": "span",
+      "role": null,
+      "classes": ["lang-switch"],
+      "siblingCount": 3,
+      "directButtonCount": 2
+    },
+    {
+      "tag": "header",
+      "role": null,
+      "classes": ["masthead"],
+      "siblingCount": 1
+    }
+  ],
+  "facts": {
+    "isFocusable": true,
+    "hasHref": false,
+    "siblingCount": 2,
+    "inSvg": false,
+    "boundary": null,
+    "landmark": null
+  },
+  "designDecision": "recognized",
+  "candidates": [
+    {
+      "termId": "language-option",
+      "kind": "design-pattern",
+      "labelZh": "语言选择按钮",
+      "labelEn": "Language option",
+      "confidence": "high",
+      "reason": "站点 = anno-paper；路由 #/；button 带 aria-pressed；同级按钮文本为 EN / CN；位于 masthead 的 .lang-switch 组内。",
+      "evidenceRefs": [
+        "page.siteId:anno-paper",
+        "page.hashRoute:#/",
+        "target.attrs.ariaPressed:true",
+        "ancestors[0].classes:lang-switch",
+        "ancestors[0].directButtonCount:2",
+        "rule:anno-lang-switch"
+      ],
+      "scope": "project"
+    },
+    {
+      "termId": "button",
+      "kind": "element-semantics",
+      "labelZh": "按钮",
+      "labelEn": "Button",
+      "confidence": "high",
+      "reason": "原生 <button>，aria-pressed 表达按下 / 选中态。",
+      "evidenceRefs": ["target.tag:button", "target.attrs.ariaPressed:true"],
+      "scope": "generic"
+    }
+  ]
+}

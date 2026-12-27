@@ -7,55 +7,56 @@
     "schemaVersion": "0.1",
     "meta": { "extVersion": "0.1.0", "capturedAt": "2026-12-27T13:05:00Z", "depth": 0 },
     "page": {
-      "url": "https://example.com/generic-page/",
       "origin": "https://example.com",
-      "path": "/generic-page/",
-      "hashRoute": null,
-      "title": "Generic sample page"
+      "siteId": null,
+      "hashRoute": null
     },
     "target": {
       "tag": "button",
       "explicitRole": null,
       "implicitRole": "button",
-      "accessibleName": "Overview",
+      "nameHint": "Overview",
+      "nameSource": "text",
       "textExcerpt": "Overview",
-      "id": null,
       "classes": ["tab", "is-active"],
       "rect": { "x": 120, "y": 210, "width": 88, "height": 34 },
       "attrs": { "type": "button" }
     },
     "ancestors": [
-      { "tag": "div", "role": null, "classes": ["tabs"], "siblingCount": 1, "buttonChildCount": 3 },
+      { "tag": "div", "role": null, "classes": ["tabs"], "siblingCount": 1, "directButtonCount": 3 },
       { "tag": "main", "role": "main", "classes": [], "siblingCount": 2 }
     ],
     "facts": {
       "isFocusable": true,
       "hasHref": false,
+      "siblingCount": 2,
       "inSvg": false,
-      "inIframe": false,
-      "insideCanvasBoundary": false,
+      "boundary": null,
       "landmark": "main"
     },
+    "designDecision": "ambiguous",
     "candidates": [
       {
-        "termId": null,
+        "termId": "tab",
+        "kind": "design-pattern",
         "labelZh": "标签页？（候选）",
         "labelEn": "Tab? (candidate)",
         "confidence": "low",
-        "reason": "class 名像 tab，但元素无 role=tab、无 aria-selected，父级也无 role=tablist/tabpanel；仅样式线索，不足以确认。",
-        "evidenceRefs": ["target.classes:tab", "规则缺少:role=tablist/tab", "规则缺少:aria-selected"],
+        "reason": "class 名像 tab，但元素无 role=tab、无 aria-selected，父级也无 role=tablist；当前证据里未提供关联的 tablist/tabpanel 语义，仅样式线索不足以确认。",
+        "evidenceRefs": ["target.classes:tab", "缺少:role=tab", "缺少:aria-selected"],
         "scope": "generic"
       },
       {
         "termId": "button",
+        "kind": "element-semantics",
         "labelZh": "按钮",
         "labelEn": "Button",
-        "confidence": "medium",
+        "confidence": "high",
         "reason": "原生 <button>，隐式 role = button。",
         "evidenceRefs": ["target.tag:button"],
         "scope": "generic"
       }
     ]
   },
-  "privacyFlags": { "containsPageText": true, "userEdited": false }
+  "privacyFlags": { "containsPageText": true, "containsTitle": false, "userEdited": false }
 }

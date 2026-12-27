@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "0.1",
+  "id": "req-20261227-002",
+  "createdAt": "2026-12-27T13:08:00Z",
+  "question": "这个元素在页面里承担什么设计用途？（默认脱敏：未包含页面文字与标题）",
+  "selection": {
+    "schemaVersion": "0.1",
+    "meta": { "extVersion": "0.1.0", "capturedAt": "2026-12-27T13:05:00Z", "depth": 0 },
+    "page": {
+      "origin": "https://example.com",
+      "siteId": null,
+      "hashRoute": null
+    },
+    "target": {
+      "tag": "button",
+      "explicitRole": null,
+      "implicitRole": "button",
+      "nameHint": null,
+      "nameSource": null,
+      "classes": ["tab", "is-active"],
+      "rect": { "x": 120, "y": 210, "width": 88, "height": 34 },
+      "attrs": { "type": "button" }
+    },
+    "ancestors": [
+      { "tag": "div", "role": null, "classes": ["tabs"], "siblingCount": 1, "directButtonCount": 3 },
+      { "tag": "main", "role": "main", "classes": [], "siblingCount": 2 }
+    ],
+    "facts": {
+      "isFocusable": true,
+      "hasHref": false,
+      "siblingCount": 2,
+      "inSvg": false,
+      "boundary": null,
+      "landmark": "main"
+    },
+    "designDecision": "ambiguous",
+    "candidates": [
+      {
+        "termId": "tab",
+        "kind": "design-pattern",
+        "labelZh": "标签页？（候选）",
+        "labelEn": "Tab? (candidate)",
+        "confidence": "low",
+        "reason": "class 名像 tab，但元素无 role=tab、无 aria-selected，父级也无 role=tablist；当前证据里未提供关联的 tablist/tabpanel 语义，仅样式线索不足以确认。",
+        "evidenceRefs": ["target.classes:tab", "缺少:role=tab", "缺少:aria-selected"],
+        "scope": "generic"
+      },
+      {
+        "termId": "button",
+        "kind": "element-semantics",
+        "labelZh": "按钮",
+        "labelEn": "Button",
+        "confidence": "high",
+        "reason": "原生 <button>，隐式 role = button。",
+        "evidenceRefs": ["target.tag:button"],
+        "scope": "generic"
+      }
+    ]
+  },
+  "privacyFlags": { "containsPageText": false, "containsTitle": false, "userEdited": false }
+}

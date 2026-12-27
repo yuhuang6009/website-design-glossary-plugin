@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.1.0",
+    "capturedAt": "2026-12-27T13:12:00Z",
+    "depth": 0
+  },
+  "page": {
+    "origin": "https://yuhuang6009.github.io",
+    "path": "/anno-paper/",
+    "hashRoute": "#/",
+    "siteId": "anno-paper",
+    "title": "Huang Yu — Warm Even in Winter"
+  },
+  "target": {
+    "tag": "g",
+    "explicitRole": "button",
+    "implicitRole": "generic",
+    "nameHint": "Sophomore",
+    "nameSource": "aria-label",
+    "textExcerpt": "",
+    "id": null,
+    "classes": [],
+    "rect": { "x": 720, "y": 640, "width": 96, "height": 22 },
+    "attrs": { "tabIndex": 0 }
+  },
+  "ancestors": [
+    {
+      "tag": "svg",
+      "role": "group",
+      "classes": [],
+      "siblingCount": 4
+    },
+    {
+      "tag": "figure",
+      "role": null,
+      "classes": ["timeline-figure"],
+      "siblingCount": 3
+    }
+  ],
+  "facts": {
+    "isFocusable": true,
+    "hasHref": false,
+    "siblingCount": 0,
+    "inSvg": true,
+    "boundary": null,
+    "landmark": null
+  },
+  "designDecision": "recognized",
+  "candidates": [
+    {
+      "termId": "timeline-node",
+      "kind": "design-pattern",
+      "labelZh": "时间线节点",
+      "labelEn": "Timeline node",
+      "confidence": "high",
+      "reason": "站点 = anno-paper；路由 #/；SVG 内元素显式 role=button 且 tabindex=0；父级 svg 位于 .timeline-figure 内。",
+      "evidenceRefs": [
+        "page.siteId:anno-paper",
+        "page.hashRoute:#/",
+        "facts.inSvg:true",
+        "target.explicitRole:button",
+        "target.attrs.tabIndex:0",
+        "ancestors[1].classes:timeline-figure",
+        "rule:anno-timeline-node"
+      ],
+      "scope": "project"
+    },
+    {
+      "termId": "button",
+      "kind": "element-semantics",
+      "labelZh": "按钮（SVG 内）",
+      "labelEn": "Button (inside SVG)",
+      "confidence": "high",
+      "reason": "SVG 元素显式 role=button 且可聚焦。",
+      "evidenceRefs": ["target.explicitRole:button", "target.attrs.tabIndex:0"],
+      "scope": "generic"
+    }
+  ]
+}
