@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "术语透镜 · Design Term Lens",
+  "version": "0.1.0",
+  "description": "在真实网页上指到元素，看懂它的中英文设计术语、证据与给 Agent 的描述。",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_title": "术语透镜：开启 / 关闭点选（Esc 退出）"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

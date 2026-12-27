@@ -1,0 +1,345 @@
+(() => {
+  const DTL = (globalThis.__DTL = globalThis.__DTL || {});
+
+  const SCENES = ['Golden Hour', 'Still Water', 'Deep Woods', 'Quiet Dawn'];
+  const SCENE_SET = new Set(SCENES);
+  const LANG_SET = new Set(['EN', 'CN']);
+
+  function labelOf(termId) {
+    const t = DTL.termById ? DTL.termById(termId) : null;
+    return t ? { zh: t.zh, en: t.en } : { zh: termId, en: termId };
+  }
+
+  function makeCandidate(termId, kind, confidence, reason, evidenceRefs, scope) {
+    const l = labelOf(termId);
+    return {
+      termId,
+      kind,
+      labelZh: l.zh,
+      labelEn: l.en,
+      confidence,
+      reason,
+      evidenceRefs,
+      ...(scope ? { scope } : {}),
+    };
+  }
+
+  function matchesBinding(b, ev) {
+    if (!b || !b.anchor) return false;
+    if ((b.siteId ?? null) !== (ev.page.siteId ?? null)) return false;
+    if ((b.hashRoute ?? null) !== (ev.page.hashRoute ?? null)) return false;
+    const a = b.anchor;
+    if (a.tag && a.tag !== ev.target.tag) return false;
+    if ((a.explicitRole ?? null) !== (ev.target.explicitRole ?? null)) return false;
+    if (a.nameHint !== undefined && a.nameHint !== null && a.nameHint !== ev.target.nameHint) return false;
+    return true;
+  }
+
+  function evaluate(ev, opts = {}) {
+    if (!ev || !ev.target) return { candidates: [], designDecision: 'unknown' };
+    const userTerms = opts.userTerms || [];
+    const bindings = opts.bindings || [];
+    const t = ev.target;
+    const f = ev.facts || {};
+    const page = ev.page || {};
+    const site = page.siteId || null;
+    const route = page.hashRoute || null;
+    const name = (t.nameHint || '').trim();
+    const cls = t.classes || [];
+    const attrs = t.attrs || {};
+    const anc = ev.ancestors || [];
+    const ancRoles = anc.map(a => a.role);
+    const ancHasClass = c => anc.some(a => (a.classes || []).includes(c));
+
+    const bindingPatterns = [];
+    const projectPatterns = [];
+    const genericPatterns = [];
+    const element = [];
+
+    // 0) 本地已确认词条（锚点绑定）
+    for (const b of bindings) {
+      if (!matchesBinding(b, ev)) continue;
+      const term = userTerms.find(x => x && x.id === b.termId);
+      if (!term) continue;
+      bindingPatterns.push({
+        termId: term.id,
+        kind: 'design-pattern',
+        labelZh: term.zh,
+        labelEn: term.en,
+        confidence: 'high',
+        reason: '本地锚点绑定：用户已确认的本地词条。',
+        evidenceRefs: [`binding:${term.id}`],
+        scope: term.scope ? 'project' : 'generic',
+      });
+    }
+
+    // 1) 元素语义（generic element-semantics）
+    if (t.explicitRole === 'tab') {
+      element.push(makeCandidate('tab', 'element-semantics', 'high', '元素显式 role=tab。', ['target.explicitRole:tab']));
+    } else if (t.tag === 'button') {
+      element.push(makeCandidate('button', 'element-semantics', 'high', '原生 <button>，隐式 role = button。', ['target.tag:button']));
+    } else if (t.explicitRole === 'button') {
+      element.push(makeCandidate('button', 'element-semantics', 'high', '元素显式 role=button。', ['target.explicitRole:button']));
+    }
+    if (t.tag === 'a' && f.hasHref && (!t.explicitRole || t.explicitRole === 'link')) {
+      element.push(makeCandidate('link', 'element-semantics', 'high', '<a href> 超链接，隐式 role = link。', ['target.tag:a', 'facts.hasHref:true']));
+    }
+    if (t.tag === 'canvas') {
+      element.push(makeCandidate('canvas', 'element-semantics', 'high', '命中 <canvas> 节点；内部绘制对象无法从 DOM 读取，只能标注整张画布。', ['target.tag:canvas', 'facts.boundary:canvas']));
+    }
+    if (/^h[1-6]$/.test(t.tag)) {
+      element.push(makeCandidate('heading', 'element-semantics', 'high', `<${t.tag}> 标题元素。`, [`target.tag:${t.tag}`]));
+    }
+    if (t.tag === 'nav') {
+      element.push(makeCandidate('navigation', 'element-semantics', 'high', '<nav> 导航地标。', ['target.tag:nav']));
+    }
+    if (['input', 'textarea', 'select'].includes(t.tag)) {
+      element.push(makeCandidate('input', 'element-semantics', 'high', `<${t.tag}> 表单控件。`, [`target.tag:${t.tag}`]));
+    }
+
+    // 2) 通用设计模式
+    let tabsFound = false;
+    if (t.explicitRole === 'tab') {
+      tabsFound = true;
+      const refs = ['target.explicitRole:tab'];
+      let conf = 'medium';
+      let reason = '元素显式 role=tab，但当前证据里祖先没有 role=tablist；Tabs 模式证据不完整。';
+      if (ancRoles[0] === 'tablist') {
+        conf = 'high';
+        reason =
+          'target 显式 role=tab 且位于 role=tablist 容器内' +
+          (attrs.ariaSelected !== undefined ? '；存在 aria-selected' : '') +
+          (attrs.ariaControls ? '；存在 aria-controls 引用' : '') +
+          '。当前证据未包含关联的 tabpanel 本身。';
+        refs.push('ancestors[0].role:tablist');
+        if (attrs.ariaSelected !== undefined) refs.push(`target.attrs.ariaSelected:${attrs.ariaSelected}`);
+        if (attrs.ariaControls) refs.push('target.attrs.ariaControls:true');
+      }
+      genericPatterns.push(makeCandidate('tabs-pattern', 'design-pattern', conf, reason, refs, 'generic'));
+    } else if (t.explicitRole === 'tablist') {
+      tabsFound = true;
+      genericPatterns.push(
+        makeCandidate('tabs-pattern', 'design-pattern', 'high', '容器显式 role=tablist，作为标签页（Tabs）的容器角色。', ['target.explicitRole:tablist'], 'generic'),
+      );
+    }
+    if (!tabsFound && cls.some(c => /^tabs?($|[-_])/i.test(c))) {
+      genericPatterns.push({
+        termId: 'tab',
+        kind: 'design-pattern',
+        labelZh: '标签页？（候选）',
+        labelEn: 'Tab? (candidate)',
+        confidence: 'low',
+        reason: 'class 名像 tab，但元素无 role=tab、无 aria-selected，父级也无 role=tablist；当前证据里未提供关联的 tablist/tabpanel 语义，仅样式线索不足以确认。',
+        evidenceRefs: ['target.classes:tab', '缺少:role=tab', '缺少:aria-selected'],
+        scope: 'generic',
+      });
+    }
+
+    if (t.tag === 'a' && f.hasHref && !t.textExcerpt && t.nameHint) {
+      genericPatterns.push(
+        makeCandidate(
+          'icon-only-link',
+          'design-pattern',
+          'high',
+          'a[href] 无可见文字、有可读名称，符合图标外链特征。',
+          ['target.tag:a', 'facts.hasHref:true', 'target.nameHint'],
+          'generic',
+        ),
+      );
+    }
+    if ((f.directIconLinkCount || 0) >= 2) {
+      genericPatterns.push(
+        makeCandidate(
+          'icon-link-group',
+          'design-pattern',
+          'high',
+          `容器直属 ${f.directIconLinkCount} 个图标外链（a[href]、无可见文字、有可读名称）。`,
+          [`facts.directIconLinkCount:${f.directIconLinkCount}`],
+          'generic',
+        ),
+      );
+    }
+
+    // 3) 站点项目规则
+    if (site === 'warm-even-in-winter' && route === '#/') {
+      if (t.tag === 'button' && anc[0] && anc[0].directButtonCount === 4 && f.siblingCount === 3 && SCENE_SET.has(name)) {
+        projectPatterns.push(
+          makeCandidate(
+            'scene-switcher-button',
+            'design-pattern',
+            'high',
+            '站点 = warm-even-in-winter；路由 #/；target 是 button；父级直属按钮 = 4；目标同级元素 = 3；文本属于场景集合。',
+            [
+              'page.siteId:warm-even-in-winter',
+              'page.hashRoute:#/',
+              'target.tag:button',
+              'ancestors[0].directButtonCount:4',
+              'facts.siblingCount:3',
+              'rule:warm-home-scene-switcher',
+            ],
+            'project',
+          ),
+        );
+      }
+      const hints = f.childNameHints;
+      if (f.directButtonCount === 4 && Array.isArray(hints) && hints.length === 4 && hints.every(x => SCENE_SET.has(x))) {
+        projectPatterns.push(
+          makeCandidate(
+            'scene-switcher',
+            'design-pattern',
+            'high',
+            '站点 = warm-even-in-winter；路由 #/；容器直属 4 个按钮；按钮名称属于场景集合。',
+            [
+              'page.siteId:warm-even-in-winter',
+              'page.hashRoute:#/',
+              'facts.directButtonCount:4',
+              'facts.childNameHints',
+              'rule:warm-home-scene-switcher',
+            ],
+            'project',
+          ),
+        );
+      }
+    }
+
+    if (site === 'anno-paper' && route === '#/') {
+      if (
+        t.tag === 'button' &&
+        attrs.ariaPressed !== undefined &&
+        anc[0] &&
+        (anc[0].classes || []).includes('lang-switch') &&
+        (name === 'EN' || name === 'CN')
+      ) {
+        projectPatterns.push(
+          makeCandidate(
+            'language-option',
+            'design-pattern',
+            'high',
+            '站点 = anno-paper；路由 #/；button 带 aria-pressed；同级按钮文本为 EN / CN；位于 masthead 的 .lang-switch 组内。',
+            [
+              'page.siteId:anno-paper',
+              'page.hashRoute:#/',
+              'target.attrs.ariaPressed:true',
+              'ancestors[0].classes:lang-switch',
+              'ancestors[0].directButtonCount:2',
+              'rule:anno-lang-switch',
+            ],
+            'project',
+          ),
+        );
+      }
+      const hints = f.childNameHints;
+      if (f.directButtonCount === 2 && Array.isArray(hints) && hints.length === 2 && hints.every(x => LANG_SET.has(x))) {
+        projectPatterns.push(
+          makeCandidate(
+            'language-switcher',
+            'design-pattern',
+            'high',
+            '站点 = anno-paper；路由 #/；容器直属 2 个按钮，名称属于语言集合 {EN, CN}。',
+            ['page.siteId:anno-paper', 'page.hashRoute:#/', 'facts.directButtonCount:2', 'facts.childNameHints', 'rule:anno-lang-switch'],
+            'project',
+          ),
+        );
+      }
+      if (f.inSvg && t.explicitRole === 'button' && ancHasClass('timeline-figure')) {
+        projectPatterns.push(
+          makeCandidate(
+            'timeline-node',
+            'design-pattern',
+            'high',
+            '站点 = anno-paper；路由 #/；SVG 内元素显式 role=button 且 tabindex=0；祖先含 .timeline-figure。',
+            [
+              'page.siteId:anno-paper',
+              'page.hashRoute:#/',
+              'facts.inSvg:true',
+              'target.explicitRole:button',
+              'target.attrs.tabIndex:0',
+              'ancestors[].classes:timeline-figure',
+              'rule:anno-timeline-node',
+            ],
+            'project',
+          ),
+        );
+      }
+      const timelineSvg = t.tag === 'svg' && t.explicitRole === 'group' && ancHasClass('timeline-figure');
+      const timelineFigure = t.tag === 'figure' && cls.includes('timeline-figure');
+      if (timelineSvg || timelineFigure) {
+        projectPatterns.push(
+          makeCandidate(
+            'timeline',
+            'design-pattern',
+            'high',
+            '站点 = anno-paper；路由 #/；SVG 时间线 / figure.timeline-figure 整块区域。',
+            ['page.siteId:anno-paper', 'page.hashRoute:#/', 'rule:anno-timeline'],
+            'project',
+          ),
+        );
+      }
+    }
+
+    if (site === 'warm-even-in-winter' && route === '#/console') {
+      if (cls.includes('glass-icon')) {
+        projectPatterns.push(
+          makeCandidate(
+            'glass-icon-link',
+            'design-pattern',
+            'high',
+            '站点 = warm-even-in-winter；路由 #/console；target.classes 含 glass-icon（GlassIcons 条目）。',
+            ['page.siteId:warm-even-in-winter', 'page.hashRoute:#/console', 'target.classes:glass-icon', 'rule:warm-console-glass-icons'],
+            'project',
+          ),
+        );
+      }
+      if (cls.includes('glass-icons')) {
+        projectPatterns.push(
+          makeCandidate(
+            'glass-icon-group',
+            'design-pattern',
+            'high',
+            '站点 = warm-even-in-winter；路由 #/console；target.classes 含 glass-icons（GlassIcons 容器）。',
+            ['page.siteId:warm-even-in-winter', 'page.hashRoute:#/console', 'target.classes:glass-icons', 'rule:warm-console-glass-icons'],
+            'project',
+          ),
+        );
+      }
+    }
+
+    const patterns = bindingPatterns.length
+      ? bindingPatterns
+      : projectPatterns.length
+        ? projectPatterns
+        : genericPatterns;
+    const high = patterns.filter(c => c.confidence === 'high');
+    let designDecision = 'unknown';
+    if (patterns.length === 0) designDecision = 'unknown';
+    else if (high.length === 1) designDecision = 'recognized';
+    else designDecision = 'ambiguous';
+
+    return { candidates: [...patterns, ...element], designDecision };
+  }
+
+  function validateAnswer(obj) {
+    const errors = [];
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, errors: ['答案不是 JSON 对象'] };
+    if (obj.schemaVersion !== '0.1') errors.push('schemaVersion 必须为 "0.1"');
+    if (typeof obj.requestId !== 'string' || !obj.requestId) errors.push('缺少 requestId');
+    if (!obj.verdict || typeof obj.verdict !== 'object' || typeof obj.verdict.zh !== 'string' || typeof obj.verdict.en !== 'string') {
+      errors.push('缺少 verdict（需含 zh / en / confidence）');
+    }
+    if (obj.explanation !== undefined && typeof obj.explanation !== 'string') errors.push('explanation 必须是字符串');
+    if (obj.suggestedTermEntry != null) {
+      const t = obj.suggestedTermEntry;
+      for (const k of ['id', 'zh', 'en', 'definition', 'why', 'describeForAgent', 'evidenceRule']) {
+        if (typeof t[k] !== 'string' || !t[k]) errors.push(`suggestedTermEntry 缺少 ${k}`);
+      }
+      if (!Array.isArray(t.source)) errors.push('suggestedTermEntry.source 必须是数组');
+      if (!Array.isArray(t.aliases)) errors.push('suggestedTermEntry.aliases 必须是数组');
+      if (!Array.isArray(t.confusedWith)) errors.push('suggestedTermEntry.confusedWith 必须是数组');
+      if (t.status !== 'proposed') errors.push('suggestedTermEntry.status 必须为 "proposed"');
+    }
+    return { ok: errors.length === 0, errors };
+  }
+
+  DTL.evaluate = evaluate;
+  DTL.validateAnswer = validateAnswer;
+})();
