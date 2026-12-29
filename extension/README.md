@@ -40,7 +40,8 @@ Live 模式的浏览器扩展：在真实网页上指到元素 → 显示中英�
   - `?` / 任意元素：「复制给 Agent（Markdown）」/「复制 JSON」：先导出**脱敏快照**（白名单）；默认不含标题、路径、链接原文、id、选中文字、查询串；可勾选包含选中文字 / 页面标题；带预览。
 - 采纳：粘贴 Agent 答案 JSON → 校验 `schemaVersion` / `requestId` / 词条结构（`status: proposed`）→ 采用后写 `chrome.storage.local`（`user-confirmed`）并记本地锚点绑定 → 再次指到同元素命中本地词条。
 - 本地词条管理（`options.html`）：面板底部「管理本地词条」或扩展详情页的「扩展选项」可打开。列出已采用的本地词条（中英文、定义、更多信息、限定范围、更新时间）与每个词条关联的页面绑定；可删除单条绑定、删除词条（同时删除它的绑定）。支持导出 JSON 备份（`format: design-term-lens-backup`、`schemaVersion: 0.1`、`exportedAt`、`userTerms`、`bindings`）与导入备份：同 ID 词条覆盖、绑定按页面与元素去重、无主绑定丢弃，并显示导入/跳过计数；导入前有确认提示，非法文件不会改动现有数据。存储 key 仍为 `dtlUserTerms` / `dtlBindings`，原有采用流程语义不变。面板打开时通过 `chrome.storage.onChanged` 实时同步计数并重新评估当前选区。
-- Create 模板工作台（`create/index.html`，从 `options.html` 的「打开 Create 工作台」进入）：首版 `personal-home` 模板支持选模板/从示例重置、示例与线框视图（保持当前选中区块）、桌面 1440 / 平板 768 / 手机 390 / 自定义宽度预览、画布点击或区块列表选择、白名单字段编辑（文字、链接、素材、锚点、作品/近况/链接条目增删与上下移动）、首屏两列比例拖动/方向键/按钮/重置（按 768px 断点与 360/240px 下限约束）、宽屏作品网格 2/3 列、撤销/重做、预览网页（无编辑框）、导出独立 HTML（无脚本、内联样式、本地 SVG 素材）、导出/导入 JSON 草稿、`chrome.storage.local` 草稿自动保存（`dtlCreateDraftsV1`）与单写者提示。当前模板数据为按 `create-research/Create-实现规格.md` 整理的初版，`create/templates/personal-home.json` 与 `create-request/1` / `create-answer/1` 校验由 Codex 交付后接入；阅读页与 Agent 建议面板待后续接入。
+- Create 模板工作台（`create/index.html`，从 `options.html` 的「打开 Create 工作台」进入）：加载 Codex 交付的 `create/templates/personal-home.json`（经 `node extension/scripts/build-create.mjs` 复制到 `extension/create/shared/`）与 `create/validate.mjs`。支持选模板/从示例重置、示例与线框视图（保持当前选中区块）、桌面 1440 / 平板 768 / 手机 390 / 自定义宽度预览、画布点击或区块列表选择、白名单字段编辑（文字、链接、素材、列表条目增删与上下移动）、首屏两列比例拖动/方向键/按钮/重置（按 768px 断点与 360/240px 下限约束）、宽屏作品网格 2/3 列、撤销/重做、预览网页（无编辑框）、导出独立 HTML（无脚本、内联样式、本地 SVG 素材）、导出/导入 JSON 草稿、`chrome.storage.local` 草稿自动保存（`dtlCreateDraftsV1`）与单写者提示。
+- Create Agent 建议（手动复制/粘贴闭环）：选中区块填写问题 →「生成并复制请求 JSON」生成 `create-request/1`（默认不带当前文字；勾选「附上此区块已填内容」后逐项选择分享字段写入 `currentText`）→ 粘贴 `create-answer/1` → 用 `validateCreateAnswer` 校验（归属、修订、字段白名单、长度与必填）→ 显示原值/新值、受影响后续区块并在画布预览（直接导出仍使用已提交版本）→ 应用为一次撤销记录或忽略；换区块、改文档、撤销/重做、改宽度或重新发起后旧请求/建议失效。页脚等没有可改写文字字段的区块只提示手动编辑。阅读页模板待后续接入。
 
 ## 本地词条（v0.1 · 来自 `terms/terms.json`）
 
@@ -59,13 +60,15 @@ extension/
   manifest.json          MV3 清单（activeTab + scripting + storage；options_ui 指向 options.html）
   background.js          点扩展图标：按需注入 6 个脚本并切换 picker；打开本地词条管理页
   options.html           本地词条管理页（词条 / 绑定列表、删除、导出 / 导入 JSON 备份）
-  create/index.html      Create 模板工作台（个人主页首版：选模板、画布、区块面板、预览、导出）
+  create/index.html      Create 模板工作台（个人主页首版：选模板、画布、区块面板、Agent 建议、预览、导出）
   create/create.css      Create 工作台样式
-  create/src/templates.js  Create 模板定义（personal-home，当前为初版数据）
+  create/shared/personal-home.json  由 create/templates/ 构建复制的模板数据
+  create/shared/validate.mjs        由 create/validate.mjs 构建复制的校验模块
   create/src/model.js    Create 文档、校验、布局尺寸计算、href 规则
   create/src/render.js   Create 页面渲染（示例 / 线框 / 预览 / 导出 HTML 与内联样式）
-  create/src/app.js      Create 工作台交互（画布选区、字段编辑、拖动比例、历史、草稿、导入导出）
+  create/src/app.js      Create 工作台交互（画布选区、字段编辑、拖动比例、历史、草稿、导入导出、Agent 请求/答复）
   scripts/build-terms.mjs  terms/terms.json → src/terms.data.js 生成脚本
+  scripts/build-create.mjs create/validate.mjs + templates/*.json → create/shared/ 生成脚本
   src/sites.js           SiteRegistry + hash 路由归一化（去掉 hash 查询段）
   src/terms.data.js      生成的 34 条 TermEntry（勿手改）
   src/terms.js           把 terms.data.js 装入 DTL.termById
@@ -78,7 +81,7 @@ extension/
 tests/rules.test.cjs     Node 单元测试（规则 / 脱敏 / Markdown / 校验 / 站点 / 绑定边界）
 tests/bridge.test.cjs    Node 单元测试（配对 / hello.ok / 请求 / 答案 / ack / 取消 / 重连恢复 / 认证错误）
 tests/userstore.test.cjs Node 单元测试（词条 / 绑定规范化、备份往返、合并去重、删除）
-tests/create.test.cjs    Node 单元测试（Create 文档校验、布局尺寸、href 规则、HTML/线框渲染）
+tests/create.test.cjs    Node 单元测试（Create 文档校验、布局尺寸、href 规则、HTML/线框渲染、shared 同步）
 ```
 
 ## 测试
@@ -88,6 +91,7 @@ node tests/rules.test.cjs
 node tests/bridge.test.cjs
 node tests/userstore.test.cjs
 node tests/create.test.cjs
+node --test create/tests/validate.test.mjs  # Codex Create 校验 7 项
 node --test agent-workflow/verify.mjs   # Codex 工作流 6 项
 ```
 

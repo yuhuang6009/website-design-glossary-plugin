@@ -1,0 +1,160 @@
+const OK = Object.freeze({ ok: true });
+const REQUEST_KEYS = [
+  'schemaVersion', 'id', 'documentId', 'templateId', 'templateVersion', 'blockId',
+  'baseRevision', 'widthPx', 'layout', 'question', 'fields',
+];
+const ANSWER_KEYS = ['schemaVersion', 'requestId', 'documentId', 'blockId', 'baseRevision', 'summary', 'ops'];
+const OPAQUE_ID = /^[A-Za-z0-9_-]{1,100}$/;
+const MAX_QUESTION_LENGTH = 2000;
+const MAX_SUMMARY_LENGTH = 500;
+
+function invalid(path, message) {
+  return { ok: false, path, message };
+}
+
+function isRecord(value) {
+  if (value === null || typeof value !== 'object') return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function checkObject(value, path, required, optional = []) {
+  if (!isRecord(value)) return invalid(path, '必须是 JSON 对象。');
+  for (const key of required) {
+    if (!Object.hasOwn(value, key)) return invalid(`${path}.${key}`, '缺少必填字段。');
+  }
+  for (const key of Object.keys(value)) {
+    if (!required.includes(key) && !optional.includes(key)) {
+      return invalid(`${path}.${key}`, '包含未定义的字段。');
+    }
+  }
+  return OK;
+}
+
+function checkText(value, path, { required, maxLength }) {
+  if (typeof value !== 'string') return invalid(path, '必须是纯文字字符串。');
+  if (required && value.trim() === '') return invalid(path, '必须填写非空文字。');
+  if (value.length > maxLength) return invalid(path, `长度不能超过 ${maxLength}。`);
+  return OK;
+}
+
+function activeBreakpoint(breakpoints, widthPx) {
+  return breakpoints.findLast(entry => entry.minWidthPx <= widthPx);
+}
+
+function splitColumns(group, page, widthPx) {
+  const { paddingPx } = activeBreakpoint(page.paddingInlineByWidth, widthPx);
+  const available = Math.min(widthPx - 2 * paddingPx, page.maxWidthPx) - group.gapPx;
+  const min = Math.max(group.minFirstRatio * available, group.minFirstWidthPx);
+  const max = Math.min(group.maxFirstRatio * available, available - group.minSecondWidthPx);
+  return widthPx >= group.minWidthPx && min <= max ? 2 : 1;
+}
+
+function checkLayout({ blockId, layout, widthPx }, template) {
+  const match = Object.entries(template.layoutGroups).find(([, group]) => group.blockIds.includes(blockId));
+  if (!match) {
+    return layout === null ? OK : invalid('request.layout', '此区块的布局应为 null。');
+  }
+
+  const shape = checkObject(layout, 'request.layout', ['group', 'columns']);
+  if (!shape.ok) return shape;
+  const [groupId, group] = match;
+  if (layout.group !== groupId) return invalid('request.layout.group', '布局组与区块不符。');
+  const allowed = group.type === 'split'
+    ? [splitColumns(group, template.defaultConfig.page, widthPx)]
+    : activeBreakpoint(group.breakpoints, widthPx).columns;
+  return allowed.includes(layout.columns) ? OK : invalid('request.layout.columns', '列数与画布宽度不符。');
+}
+
+/** Validate a parsed request against the trusted template bundled with the editor. */
+export function validateCreateRequest(request, template) {
+  const shape = checkObject(request, 'request', REQUEST_KEYS, ['currentText']);
+  if (!shape.ok) return shape;
+  if (request.schemaVersion !== 'create-request/1') return invalid('request.schemaVersion', '请求版本不受支持。');
+  for (const key of ['id', 'documentId']) {
+    if (typeof request[key] !== 'string' || !OPAQUE_ID.test(request[key])) {
+      return invalid(`request.${key}`, 'ID 须为 1–100 个英文字母、数字、连字符或下划线。');
+    }
+  }
+  if (typeof request.templateId !== 'string' || request.templateId !== template?.id) {
+    return invalid('request.templateId', '请求使用了不同的模板。');
+  }
+  if (!Number.isSafeInteger(request.templateVersion) || request.templateVersion !== template.version) {
+    return invalid('request.templateVersion', '请求使用了不同的模板版本。');
+  }
+  if (typeof request.blockId !== 'string' || !Object.hasOwn(template.blocks, request.blockId)) {
+    return invalid('request.blockId', '模板没有此区块。');
+  }
+  if (!Number.isSafeInteger(request.baseRevision) || request.baseRevision < 0) {
+    return invalid('request.baseRevision', '文档修订号必须为非负整数。');
+  }
+  if (!Number.isSafeInteger(request.widthPx) || request.widthPx <= 0) {
+    return invalid('request.widthPx', '画布宽度必须为正整数。');
+  }
+  const layout = checkLayout(request, template);
+  if (!layout.ok) return layout;
+  const question = checkText(request.question, 'request.question', { required: true, maxLength: MAX_QUESTION_LENGTH });
+  if (!question.ok) return question;
+
+  if (!Array.isArray(request.fields) || request.fields.length === 0) {
+    return invalid('request.fields', '至少提供一个可改写的文字字段。');
+  }
+  const definitions = template.blocks[request.blockId].fields;
+  const allowed = new Set();
+  for (const [index, field] of request.fields.entries()) {
+    const path = `request.fields[${index}]`;
+    if (typeof field !== 'string' || !Object.hasOwn(definitions, field)
+      || definitions[field].type !== 'text' || definitions[field].agentEditable !== true) {
+      return invalid(path, '字段不允许由 Agent 改写。');
+    }
+    if (allowed.has(field)) return invalid(path, '字段重复。');
+    allowed.add(field);
+  }
+
+  if (!Object.hasOwn(request, 'currentText')) return OK;
+  if (!isRecord(request.currentText)) return invalid('request.currentText', '必须是 JSON 对象。');
+  for (const [field, value] of Object.entries(request.currentText)) {
+    const path = `request.currentText.${field}`;
+    if (!allowed.has(field)) return invalid(path, '只可包含本次请求允许改写的区块文字字段。');
+    const text = checkText(value, path, definitions[field]);
+    if (!text.ok) return text;
+  }
+  return OK;
+}
+
+/** Validate a parsed answer at import and again immediately before applying it. */
+export function validateCreateAnswer(answer, { template, request, current } = {}) {
+  const shape = checkObject(answer, 'answer', ANSWER_KEYS);
+  if (!shape.ok) return shape;
+  if (answer.schemaVersion !== 'create-answer/1') return invalid('answer.schemaVersion', '答复版本不受支持。');
+
+  const validRequest = validateCreateRequest(request, template);
+  if (!validRequest.ok) return validRequest;
+  const requestKeys = { requestId: 'id', documentId: 'documentId', blockId: 'blockId', baseRevision: 'baseRevision' };
+  for (const [key, requestKey] of Object.entries(requestKeys)) {
+    if (answer[key] !== request[requestKey]) return invalid(`answer.${key}`, '答复与最近一次请求不匹配。');
+  }
+  const currentKeys = { templateId: 'templateId', templateVersion: 'templateVersion', documentId: 'documentId',
+    blockId: 'blockId', revision: 'baseRevision' };
+  for (const [key, requestKey] of Object.entries(currentKeys)) {
+    if (current?.[key] !== request[requestKey]) return invalid(`current.${key}`, '当前文档或选区已变化，请重新发起请求。');
+  }
+
+  const summary = checkText(answer.summary, 'answer.summary', { required: true, maxLength: MAX_SUMMARY_LENGTH });
+  if (!summary.ok) return summary;
+  if (!Array.isArray(answer.ops)) return invalid('answer.ops', '必须是修改列表。');
+
+  const allowed = new Set(request.fields);
+  const definitions = template.blocks[request.blockId].fields;
+  for (const [index, operation] of answer.ops.entries()) {
+    const path = `answer.ops[${index}]`;
+    const opShape = checkObject(operation, path, ['op', 'field', 'value']);
+    if (!opShape.ok) return opShape;
+    if (operation.op !== 'replaceField') return invalid(`${path}.op`, '只允许 replaceField。');
+    if (!request.fields.includes(operation.field)) return invalid(`${path}.field`, '此字段不在本次改写白名单内。');
+    if (!allowed.delete(operation.field)) return invalid(`${path}.field`, '同一字段只能修改一次。');
+    const value = checkText(operation.value, `${path}.value`, definitions[operation.field]);
+    if (!value.ok) return value;
+  }
+  return OK;
+}

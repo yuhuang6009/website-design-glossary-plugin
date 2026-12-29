@@ -1,0 +1,174 @@
+{
+  "id": "personal-home",
+  "version": 1,
+  "label": "个人主页",
+  "summary": "为独立创作者整理一页入口，让访客了解作者并找到值得看的作品。",
+  "blockOrder": ["masthead", "hero-copy", "hero-media", "featured-work", "now", "footer"],
+  "blocks": {
+    "masthead": {
+      "kind": "masthead",
+      "label": "页头 · 字标 · 导航",
+      "labelEn": "Masthead · Wordmark · Navigation",
+      "hint": "优先保留访客最可能寻找的三条路径。",
+      "fields": {
+        "brand": { "type": "text", "label": "字标", "required": true, "maxLength": 40, "agentEditable": true },
+        "links": {
+          "type": "list", "label": "导航链接",
+          "itemFields": {
+            "label": { "type": "text", "label": "链接文字", "required": true, "maxLength": 40 },
+            "href": { "type": "href", "label": "链接目标", "nullable": true }
+          }
+        }
+      },
+      "defaults": {
+        "brand": "周末观察所",
+        "links": [
+          { "label": "作品", "href": "#featured-work" },
+          { "label": "近况", "href": "#now" },
+          { "label": "联系", "href": "#footer" }
+        ]
+      }
+    },
+    "hero-copy": {
+      "kind": "hero-copy",
+      "label": "首屏 · 眉题 · 主标题 · 简介 · 主行动",
+      "labelEn": "Hero · Eyebrow · Heading · Intro · Primary CTA",
+      "hint": "如果希望访客先看作品，把主行动指向作品区，简介交代作者和创作方向。",
+      "headingLevel": 1,
+      "fields": {
+        "eyebrow": { "type": "text", "label": "眉题", "required": false, "maxLength": 32, "agentEditable": true },
+        "title": { "type": "text", "label": "主标题", "required": true, "maxLength": 80, "agentEditable": true },
+        "summary": { "type": "text", "label": "简介", "required": false, "maxLength": 240, "agentEditable": true },
+        "primaryLabel": { "type": "text", "label": "主行动文字", "required": true, "maxLength": 32, "agentEditable": true },
+        "primaryTarget": { "type": "href", "label": "主行动目标", "nullable": false }
+      },
+      "defaults": {
+        "eyebrow": "个人索引",
+        "title": "把日常做成小网站",
+        "summary": "我记录街角、夜路和偶遇的声音。",
+        "primaryLabel": "查看作品",
+        "primaryTarget": "#featured-work"
+      }
+    },
+    "hero-media": {
+      "kind": "hero-media",
+      "label": "首屏 · 媒体位 · 图注",
+      "labelEn": "Hero media · Caption",
+      "hint": "让画面补足文字中的场景。装饰图可以保留空的替代文本。",
+      "fields": {
+        "assetId": { "type": "asset", "label": "媒体", "options": ["streetlight"] },
+        "alt": { "type": "text", "label": "替代文本", "required": false, "maxLength": 160 },
+        "caption": { "type": "text", "label": "图注", "required": false, "maxLength": 100, "agentEditable": true }
+      },
+      "defaults": {
+        "assetId": "streetlight",
+        "alt": "",
+        "caption": "晚班车还没来"
+      }
+    },
+    "featured-work": {
+      "kind": "work-grid",
+      "label": "作品区 · 项目网格 · 项目卡片",
+      "labelEn": "Featured work · Project grid · Project card",
+      "hint": "每个作品用一句话交代访客会看到什么。有实际地址时，把链接直接指向作品。",
+      "headingLevel": 2,
+      "fields": {
+        "title": { "type": "text", "label": "区块标题", "required": true, "maxLength": 60, "agentEditable": true },
+        "items": {
+          "type": "list", "label": "作品",
+          "itemFields": {
+            "id": { "type": "id" },
+            "title": { "type": "text", "label": "作品名", "required": true, "maxLength": 80 },
+            "summary": { "type": "text", "label": "作品简介", "required": false, "maxLength": 160 },
+            "href": { "type": "href", "label": "作品地址", "nullable": true }
+          }
+        }
+      },
+      "defaults": {
+        "title": "精选作品",
+        "items": [
+          { "id": "walk-notebook", "title": "散步线路簿", "summary": "从车站出发，记下几条可以走回原点的路线。", "href": null },
+          { "id": "window-sounds", "title": "窗边声音标本", "summary": "收集一扇窗前不同时段的声响。", "href": null },
+          { "id": "winter-routes", "title": "给冬天的路线图", "summary": "标出冬天也想出门时会经过的几处暖光。", "href": null }
+        ]
+      }
+    },
+    "now": {
+      "kind": "now-list",
+      "label": "近况 · 近况列表",
+      "labelEn": "Now section · Updates list",
+      "hint": "用容易更新的短条目记录近况。",
+      "headingLevel": 2,
+      "fields": {
+        "title": { "type": "text", "label": "区块标题", "required": true, "maxLength": 60, "agentEditable": true },
+        "items": {
+          "type": "list", "label": "近况",
+          "itemFields": {
+            "id": { "type": "id" },
+            "text": { "type": "text", "label": "近况内容", "required": true, "maxLength": 160 }
+          }
+        }
+      },
+      "defaults": {
+        "title": "近况",
+        "items": [
+          { "id": "walking-map", "text": "正在制作线下散步地图。" },
+          { "id": "monthly-routes", "text": "本月记录了五条路线。" }
+        ]
+      }
+    },
+    "footer": {
+      "kind": "footer",
+      "label": "页脚 · 联系 · 外链",
+      "labelEn": "Footer · Contact · External links",
+      "hint": "让链接名称明示联系或源码入口，有真实地址后再设为链接。",
+      "fields": {
+        "links": {
+          "type": "list", "label": "页脚链接",
+          "itemFields": {
+            "label": { "type": "text", "label": "链接文字", "required": true, "maxLength": 40 },
+            "href": { "type": "href", "label": "链接目标", "nullable": true }
+          }
+        }
+      },
+      "defaults": {
+        "links": [
+          { "label": "邮件", "href": null },
+          { "label": "GitHub", "href": null }
+        ]
+      }
+    }
+  },
+  "layoutGroups": {
+    "hero-split": {
+      "type": "split",
+      "blockIds": ["hero-copy", "hero-media"],
+      "minWidthPx": 768,
+      "gapPx": 32,
+      "minFirstRatio": 0.52,
+      "maxFirstRatio": 0.68,
+      "minFirstWidthPx": 360,
+      "minSecondWidthPx": 240
+    },
+    "work-grid": {
+      "type": "grid",
+      "blockIds": ["featured-work"],
+      "breakpoints": [
+        { "minWidthPx": 0, "columns": [1] },
+        { "minWidthPx": 768, "columns": [2] },
+        { "minWidthPx": 1024, "columns": [2, 3] }
+      ]
+    }
+  },
+  "defaultConfig": {
+    "page": {
+      "maxWidthPx": 1120,
+      "paddingInlineByWidth": [
+        { "minWidthPx": 0, "paddingPx": 16 },
+        { "minWidthPx": 768, "paddingPx": 24 }
+      ]
+    },
+    "previewWidths": { "desktop": 1440, "tablet": 768, "phone": 390 },
+    "layout": { "ratios": { "hero-split": 0.6 }, "desktopWorkColumns": 3 }
+  }
+}
