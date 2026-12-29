@@ -22,7 +22,7 @@ Live 模式的浏览器扩展：在真实网页上指到元素 → 显示中英�
 - 实时答案与手动粘贴共用同一套严格校验（`validateAnswer`）与「采用 / 忽略」；换选区、修改问题 / 文字授权、取消请求或 Esc 退出时发送 `request.cancel`，晚到答案不再显示。
 - 未配对、断线或校验失败时保留「复制给 Agent（Markdown）/ 复制 JSON」离线兜底。
 - 仅允许连接 `ws://127.0.0.1:<port>` / `ws://localhost:<port>`；配对码不持久化，配对成功后存 `dtlBridgeConfig = { url, resumeToken, sessionId }`。默认地址暂用 `ws://127.0.0.1:17321`，可在面板修改，待 Codex 桥 README 公布默认端口与配对码获取方式后对齐。
-- `choices` / `followUp`（扩展侧已实现，真实桥联调待 Codex 桥侧补丁）：`hello` 上报 `['choices', 'followUp']`，按 `hello.ok` 返回的能力交集启用。
+- `choices` / `followUp`（真实桥联调通过）：`hello` 上报 `['choices', 'followUp']`，按 `hello.ok` 返回的能力交集启用。
   - `choices`：答复里的候选渲染为按钮；点选后显示「第二轮确认」——问题写明「我选了『…』，请结合证据确认并说明怎么描述」，本轮默认脱敏（不带页面文字/标题），可重新勾选「包含选中文字 / 包含页面标题」并实时更新隐私摘要与请求预览。
   - `followUp`：显示追问问题与输入框；填写回答后预览更新，发送时为「追问：… / 我的回答：…」。
   - 第二轮生成新的 `requestId`，沿用当前选区与 v0.1 `AgentRequest` 格式；外层 `parent` 带上一轮 `requestId` / `answerId`，且只带 `choiceId` 或 `followUpId`；不带上一轮的额外文字/标题授权。能力未启用时只展示基础答复。取消、失败、断线仍保留复制兜底。

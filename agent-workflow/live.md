@@ -20,7 +20,7 @@ DTL Live 让 Codex 在一个对话轮次内处理多个网页选区。Skill 复�
 
 桥和扩展都支持交互时，Agent 可以在证据不足的答复里给出少量候选，或追加一个能区分用途的问题。点候选或提交答案后，Codex 继续在同一轮待命，读取带 `parent` 的新请求，结合当前快照和用户补充重新判断。选候选只进入第二轮，采用词条仍由用户在结果面板确认。
 
-桥回归覆盖了候选、追问、错误父请求、重连和旧扩展兼容。候选按钮与追问输入的真实 Edge 联调在两侧集成后进行。[请求和返回字段约定](../07-Codex-v0.2-Agent桥接草案.md#6-候选与追问的第二轮)
+桥回归覆盖了候选、追问、错误父请求、重连和旧扩展兼容。真实桥 daemon + MCP + 真实 Edge 面板的第二轮联调已通过：候选和追问两种 `parent`（`choiceId` / `followUpId`）进入 MCP，第二轮答复回到当前面板并收到 `acknowledged` 回执；每轮默认脱敏（不带上一轮的文字/标题授权），重问使用新 `requestId`。[请求和返回字段约定](../07-Codex-v0.2-Agent桥接草案.md#6-候选与追问的第二轮)
 
 ## 超时与退出
 
@@ -43,4 +43,4 @@ DTL Live 让 Codex 在一个对话轮次内处理多个网页选区。Skill 复�
 - 在真实 Codex Desktop 会话中，Edge 连续发送 `req-20261227-081` 和 `req-20261227-082`，两条都是围绕控制台欢迎区的提问。两次之间没有额外聊天指令，两条答复均收到 `acknowledged`。测试直接在当前对话执行 Skill 流程。
 - 用两次 25 秒空等验证暂停。用户回复「继续」后恢复轮询，再发送 `dtl live off` 提前终止等待。停止后的 `wait_for_selection(0)` 返回 `timeout`，说明等待已释放，Edge 仍在线。
 - 独立无界面 Edge 使用此分支的扩展和真实本地桥验证双标签页。关闭其中一个仍在线，关闭最后一个立即让在途等待返回 `browser_offline`，重新打开后在原配对上恢复。测试扩展副本只为环回测试页增加了页面注入权限。
-- Skill 格式校验、扩展桥测试、规则测试、Agent 工作流 6 项及真实 stdio MCP / WebSocket 桥 3 项通过。`INVALID_PAYLOAD` 的拒绝与同请求修正后接收、取消后的 `REQUEST_CLOSED` 由桥回归覆盖。完整 10 分钟等待与不同元素的连续提交可按上面的步骤复验。
+- Skill 格式校验、扩展桥测试、规则测试、Agent 工作流 6 项及真实 stdio MCP / WebSocket 桥 4 项通过。`INVALID_PAYLOAD` 的拒绝与同请求修正后接收、取消后的 `REQUEST_CLOSED`、`PARENT_INVALID` / `CAPABILITY_UNAVAILABLE` 由桥回归覆盖；真实桥 + 真实 Edge 的第二轮候选/追问联调通过（`REAL BRIDGE + REAL EDGE SECOND-ROUND E2E PASSED`）。完整 10 分钟等待与不同元素的连续提交可按上面的步骤复验。

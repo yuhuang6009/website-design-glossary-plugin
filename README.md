@@ -119,6 +119,7 @@
 | v0.2 扩展桥客户端 + 实时面板 | Claude | ✅ `bridge.js` + background + 面板实时状态 / 答案 / 取消 / 重连 / 复制兜底；单测 + 模拟桥 E2E 通过（见 [08](08-Claude-v0.2扩展侧实现.md)） |
 | v0.2 真实桥联调验收 | Claude | ✅ 真实 Edge 面板 ↔ 真实 `bridge/run.mjs`：配对、MCP 领取 / 回读 / 回传、回执 acknowledged、采用、取消后 `REQUEST_CLOSED`、断线 `browser_offline` + 复制兜底（`REAL BRIDGE EDGE E2E ALL PASSED`） |
 | v0.2 daemon 多代理 + 真实 Edge 复验 | Claude | ✅ 短命代理关闭后 daemon 存活、第二个代理接入同一 PID；真实 Edge 面板完整流程重跑通过（`DAEMON REAL BRIDGE EDGE E2E ALL PASSED`） |
+| v0.3 本地词条管理 + choices/followUp 第二轮 | Claude / Codex | ✅ 本地词条管理 options 页（查看/删除词条与绑定、导出/导入 JSON 备份、storage 同步）；Codex 桥侧 `eee501a` 按能力透传 `interaction` 并校验 `parent` 归属（bridge 测试 4/4）；假桥 E2E + 真实桥 daemon/MCP/真实 Edge 第二轮 E2E 通过（`REAL BRIDGE + REAL EDGE SECOND-ROUND E2E PASSED`）；高频词条样例 `terms/高频识别样例.md` 待接入 |
 | Codex 连续 Live 待命 | Codex | [`dtl-live` Skill](.agents/skills/dtl-live/SKILL.md) 与[使用及验证](agent-workflow/live.md) |
 
 ## 文件
@@ -191,12 +192,12 @@
   2. `codex mcp add dtl_bridge -- node <仓库路径>/bridge/run.mjs --extension-id <Edge 扩展 ID>`（扩展 ID 见 `edge://extensions`）
   3. 重启 Codex（Desktop 需完全退出重开）并打开使用该 MCP 的会话；另开终端运行 `node bridge/run.mjs --pair-code` 取得一次性配对码（`--daemon-status` 查 PID/端口，`--stop-daemon` 停止清理）
   4. 扩展面板「连接 Agent 桥」填 `ws://127.0.0.1:17321` + 配对码；在 Codex 输入 `dtl live on`（或 `$dtl-live on`），之后浏览器里每个选区点「问 Agent（实时）」即可连续处理，详见 [`agent-workflow/live.md`](agent-workflow/live.md)
-- 首轮使用 v0.1 的 `AgentRequest` / `AgentAnswer`；`choices` / `followUp` 第二轮交互扩展侧已实现（能力协商、选项按钮 / 追问输入、第二轮确认与默认脱敏、新 `requestId` + `parent`，假桥 + 真实 Edge E2E 通过）。桥侧让 `interaction` 随 `answer.ready` 送达、校验 `parent` 归属后做真实桥联调（待 Codex 桥侧补丁）。
+- 首轮使用 v0.1 的 `AgentRequest` / `AgentAnswer`；`choices` / `followUp` 第二轮交互已实现并联调通过：扩展上报能力交集、选项按钮 / 追问输入、第二轮确认与默认脱敏、新 `requestId` + `parent`；桥按能力透传 `interaction` 并校验 `parent` 归属。假桥 E2E 与真实桥 daemon + MCP + 真实 Edge 第二轮 E2E 均通过（候选/追问 `parent` 到达 MCP、第二轮答案回面板并 `acknowledged`）。
 
 ## 下一步
 
 1. 用户在自己的 Edge + Codex 会话按上述步骤试用实时桥；反馈交互是否顺手、配对是否清晰。
-2. 根据反馈迭代：配对界面与文案优化、词条补充（须经用户确认）。本地词条管理（查看 / 删除词条与绑定、导出 / 导入备份）已完成；`choices` / `followUp` 扩展侧已完成，待 Codex 桥侧补丁后做真实桥联调。
+2. 根据反馈迭代：配对界面与文案优化；本地词条管理（查看 / 删除词条与绑定、导出 / 导入备份）已完成；`choices` / `followUp` 第二轮已完成并真实桥联调通过；`terms/高频识别样例.md` 的下一批词条/规则待按样例接入（新词条须经用户确认）。
 3. Create 原型与 Imitate 仍按原计划后置。
 
 ## License
