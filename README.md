@@ -93,7 +93,7 @@
 - 目前通过「加载已解压的扩展程序」安装，尚未上架 Edge / Chrome 扩展商店。
 - 词库以通用词和作者站点项目词为主；没有专门规则的其他站点会显示元素语义或 `?`，可用实时 Agent 查证后本地采用。
 - 实时模式需要先在 Codex 会话中开启待命（`dtl live on`）；未开启时请求会按队列等待，仍可用复制请求兜底。
-- Create 模板模式与 Imitate 暂未实现（Create 仅有调研文档）。
+- Create 模板模式与 Imitate 暂未实现。Create 已有[首版实现规格](create-research/Create-实现规格.md)。
 
 ---
 
@@ -112,6 +112,7 @@
 | 术语内容首批 JSON（20–30 条） | Codex | ✅ [30 条 v0.1 词条](terms/terms.json)已交付（22 通用、8 项目），含[对接说明](terms/README.md) |
 | Agent 工作流（请求/答案格式、复制模板、回传调研） | Codex | ✅ [流程与验证](agent-workflow/README.md)已交付，含 Markdown 格式、公开真实页面选区与答案 JSON |
 | Create 调研（两份模板结构） | Codex | ✅ [个人主页与阅读页模板](create-research/README.md)已交付，含线框、原创填充内容和尺寸约束 |
+| Create 首版实现规格 | Codex | ✅ [入口、模板和草稿、编辑与导出、Agent 接口、验收](create-research/Create-实现规格.md)已交付，待启动原型实现 |
 | Live 扩展 + 判定层实现 | Claude | ✅ 已集成：`claude/live-extension` 并入 Codex 分支并接入 30 条词库；复核四项已修复（见 [集成验收记录](05-Claude-集成验收.md)） |
 | 最终合并与端到端验收 | Claude | ✅ v0.1 已合入 `main`（`eb87e72`）：真实 Edge 实测 + Playwright 真扩展回归通过（见 05） |
 | v0.2 本地桥 + MCP 工具 | Codex | ✅ `bridge/`：回环 WebSocket（默认 `ws://127.0.0.1:17321`）+ stdio MCP（`wait_for_selection` / `read_selection` / `send_answer`）；桥测试 3/3（见 [`bridge/README.md`](bridge/README.md)） |
@@ -198,7 +199,7 @@
 
 1. 用户在自己的 Edge + Codex 会话按上述步骤试用实时桥；反馈交互是否顺手、配对是否清晰。
 2. 根据反馈迭代：配对界面与文案优化；本地词条管理（查看 / 删除词条与绑定、导出 / 导入备份）已完成；`choices` / `followUp` 第二轮已完成并真实桥联调通过；`terms/高频识别样例.md` 的下一批词条/规则待按样例接入（新词条须经用户确认）。
-3. Create 原型与 Imitate 仍按原计划后置。
+3. 按 [Create 首版实现规格](create-research/Create-实现规格.md)准备原型，第一段验收为个人主页选模板、编辑与导出；Imitate 后置。
 
 ## License
 
