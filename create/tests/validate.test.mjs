@@ -187,3 +187,46 @@ test('answers reject extras, unauthorized operations, duplicate targets, and inv
   assert.deepEqual(validateCreateAnswer({ ...exampleAnswer, ops: [{ ...op, field: 'summary', value: '' }] }, context(request)), { ok: true });
   rejects(validateCreateAnswer({ ...exampleAnswer, ops: [{ ...op, field: 'title', value: '   ' }] }, context(request)), 'answer.ops[0].value');
 });
+
+test('image blocks expose media layout values and allow setLayout operations', () => {
+  const layout = template.blocks.image.layout;
+  assert.equal(layout.type, 'media');
+  assert.deepEqual(layout.aspects, ['wide', 'landscape', 'square', 'portrait']);
+  assert.deepEqual(layout.spacings, ['compact', 'normal', 'airy']);
+
+  const { currentText, ...base } = exampleRequest;
+  const imageRequest = {
+    ...base,
+    blockId: 'image-1',
+    blockKind: 'image',
+    fields: ['caption'],
+    layout: { type: 'media', aspect: 'wide', spacing: 'normal' },
+  };
+  assert.deepEqual(validateCreateRequest(imageRequest, template), { ok: true });
+  assert.deepEqual(validateCreateRequest({ ...imageRequest, layout: { type: 'media', aspect: 'portrait', spacing: 'airy' } }, template), { ok: true });
+  rejects(validateCreateRequest({ ...imageRequest, layout: { type: 'media', aspect: 'tall', spacing: 'normal' } }, template), 'request.layout.aspect');
+  rejects(validateCreateRequest({ ...imageRequest, layout: { type: 'media', aspect: 'wide', spacing: 'huge' } }, template), 'request.layout.spacing');
+  rejects(validateCreateRequest({ ...imageRequest, layout: { type: 'media', aspect: 'wide' } }, template), 'request.layout.spacing');
+  rejects(validateCreateRequest({ ...imageRequest, layout: { type: 'split', aspect: 'wide', spacing: 'normal' } }, template), 'request.layout.type');
+
+  const imageAnswer = {
+    schemaVersion: 'create-answer/2',
+    requestId: imageRequest.id,
+    documentId: imageRequest.documentId,
+    blockId: imageRequest.blockId,
+    baseRevision: imageRequest.baseRevision,
+    summary: '把画幅收成竖图，留白放松一点，图注保持不变。',
+    ops: [
+      { op: 'replaceField', field: 'caption', value: '图 01 — 工作台' },
+      { op: 'setLayout', field: 'aspect', value: 'portrait' },
+      { op: 'setLayout', field: 'spacing', value: 'airy' },
+    ],
+  };
+  assert.deepEqual(validateCreateAnswer(imageAnswer, context(imageRequest)), { ok: true });
+  rejects(validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'aspect', value: 'portrait' }, { op: 'setLayout', field: 'aspect', value: 'square' }] }, context(imageRequest)), 'answer.ops[1].field');
+  rejects(validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'columns', value: '2' }] }, context(imageRequest)), 'answer.ops[0].field');
+  rejects(validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'aspect', value: 'tall' }] }, context(imageRequest)), 'answer.ops[0].value');
+  rejects(validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'spacing', value: 'huge' }] }, context(imageRequest)), 'answer.ops[0].value');
+  rejects(validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'aspect', value: 'portrait', extra: 1 }] }, context(imageRequest)), 'answer.ops[0].extra');
+  rejects(validateCreateAnswer({ ...exampleAnswer, ops: [{ op: 'setLayout', field: 'aspect', value: 'square' }] }, context()), 'answer.ops[0].op');
+});

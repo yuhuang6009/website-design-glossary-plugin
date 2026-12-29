@@ -56,6 +56,19 @@ function checkLayout(request, template, block) {
   if (!definition) {
     return request.layout === null ? OK : invalid('request.layout', '此区块的布局应为 null。');
   }
+  if (definition.type === 'media') {
+    const shape = checkObject(request.layout, 'request.layout', ['type', 'aspect', 'spacing']);
+    if (!shape.ok) return shape;
+    const layout = request.layout;
+    if (layout.type !== 'media') return invalid('request.layout.type', '布局类型与区块不符。');
+    if (!definition.aspects.includes(layout.aspect)) {
+      return invalid('request.layout.aspect', `画幅只能取 ${definition.aspects.join(' / ')}。`);
+    }
+    if (!definition.spacings.includes(layout.spacing)) {
+      return invalid('request.layout.spacing', `上下留白只能取 ${definition.spacings.join(' / ')}。`);
+    }
+    return OK;
+  }
   const shape = checkObject(request.layout, 'request.layout', ['type', 'columns']);
   if (!shape.ok) return shape;
   const layout = request.layout;
@@ -164,11 +177,24 @@ export function validateCreateAnswer(answer, { template, request, current } = {}
 
   const allowed = new Set(request.fields);
   const definitions = template.blocks[request.blockKind].fields;
+  const layoutDefinition = template.blocks[request.blockKind].layout || null;
+  const allowedLayout = new Set(layoutDefinition && layoutDefinition.type === 'media' ? ['aspect', 'spacing'] : []);
   for (const [index, operation] of answer.ops.entries()) {
     const path = `answer.ops[${index}]`;
     const opShape = checkObject(operation, path, ['op', 'field', 'value']);
     if (!opShape.ok) return opShape;
-    if (operation.op !== 'replaceField') return invalid(`${path}.op`, '只允许 replaceField。');
+    if (operation.op === 'setLayout') {
+      if (!allowedLayout.size) return invalid(`${path}.op`, '此区块没有可由 Agent 调整的布局。');
+      const field = operation.field;
+      if (typeof field !== 'string' || !allowedLayout.has(field)) return invalid(`${path}.field`, '只允许调整画幅或上下留白。');
+      if (!allowedLayout.delete(field)) return invalid(`${path}.field`, '同一布局字段只能修改一次。');
+      const options = field === 'aspect' ? layoutDefinition.aspects : layoutDefinition.spacings;
+      if (typeof operation.value !== 'string' || !options.includes(operation.value)) {
+        return invalid(`${path}.value`, `${field === 'aspect' ? '画幅' : '上下留白'}只能取 ${options.join(' / ')}。`);
+      }
+      continue;
+    }
+    if (operation.op !== 'replaceField') return invalid(`${path}.op`, '只允许 replaceField 或 setLayout。');
     if (!request.fields.includes(operation.field)) return invalid(`${path}.field`, '此字段不在本次改写白名单内。');
     if (!allowed.delete(operation.field)) return invalid(`${path}.field`, '同一字段只能修改一次。');
     const value = checkText(operation.value, `${path}.value`, definitions[operation.field]);

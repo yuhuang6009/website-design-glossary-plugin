@@ -254,7 +254,11 @@
   function renderImage(block, def, ctx) {
     const f = block.fields;
     const caption = valueOrPh(f.caption, '图注', ctx.edit);
-    return `<section ${blockAttrs(block, def, ctx, 'image')}>
+    const cfg = def.layout;
+    const entry = ctx.doc && ctx.doc.layout ? ctx.doc.layout[block.id] : null;
+    const aspect = cfg && cfg.aspects && entry && cfg.aspects.includes(entry.aspect) ? entry.aspect : (cfg && cfg.defaultAspect) || 'wide';
+    const spacing = cfg && cfg.spacings && entry && cfg.spacings.includes(entry.spacing) ? entry.spacing : (cfg && cfg.defaultSpacing) || 'normal';
+    return `<section ${blockAttrs(block, def, ctx, `image image-aspect-${aspect} image-spacing-${spacing}`)}>
   ${tag(block, def, ctx)}
   <div class="shell">
     <figure class="image-frame">

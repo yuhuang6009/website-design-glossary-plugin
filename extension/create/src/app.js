@@ -335,6 +335,11 @@
       }
     }
     const doc = !reset && stored ? MODEL.clone(stored) : MODEL.createDocument(template, themeId, { sample: false });
+    if (!doc.layout || typeof doc.layout !== 'object' || Array.isArray(doc.layout)) doc.layout = {};
+    for (const block of doc.blocks || []) {
+      const def = template.blocks[block.kind];
+      if (def && def.layout && !doc.layout[block.id]) doc.layout[block.id] = MODEL.layoutEntryFor(template, theme, block);
+    }
     state.template = template;
     state.doc = doc;
     state.widthPx = (template.defaultConfig.previewWidths && template.defaultConfig.previewWidths.desktop) || 1440;
@@ -558,6 +563,14 @@
   }
 
   // ---------- hero split drag ----------
+  const MEDIA_ASPECT_LABELS = { wide: '宽幅 16:7', landscape: '横图 4:3', square: '方形 1:1', portrait: '竖图 4:5' };
+  const MEDIA_SPACING_LABELS = { compact: '紧凑', normal: '标准', airy: '舒展' };
+  const MEDIA_LAYOUT_LABELS = { aspect: '画幅', spacing: '上下留白' };
+  function mediaValueLabel(field, value) {
+    if (field === 'aspect') return MEDIA_ASPECT_LABELS[value] || value;
+    if (field === 'spacing') return MEDIA_SPACING_LABELS[value] || value;
+    return value;
+  }
   function layoutReadoutHtml(blockId, ratio) {
     const block = findBlock(blockId);
     if (!block) return '';
@@ -1114,6 +1127,65 @@
     section.appendChild(panel);
     return section;
   }
+  function renderMediaLayoutPanel(block, def) {
+    const cfg = def.layout;
+    const entry = state.doc.layout[block.id] || {};
+    const aspect = cfg.aspects.includes(entry.aspect) ? entry.aspect : cfg.defaultAspect;
+    const spacing = cfg.spacings.includes(entry.spacing) ? entry.spacing : cfg.defaultSpacing;
+    const section = el('section', 'insp-section');
+    section.appendChild(el('h3', '', '布局'));
+    const panel = el('div', 'layout-panel');
+    panel.appendChild(el('h4', 'layout-title', '画幅'));
+    const aspectRow = el('div', 'row-btns');
+    for (const value of cfg.aspects) {
+      const b = el('button', `btn small${aspect === value ? ' active' : ''}`, MEDIA_ASPECT_LABELS[value] || value);
+      b.type = 'button';
+      b.dataset.layoutAction = 'media-aspect';
+      b.dataset.value = value;
+      b.dataset.blockId = block.id;
+      b.setAttribute('aria-pressed', aspect === value ? 'true' : 'false');
+      aspectRow.appendChild(b);
+    }
+    panel.appendChild(aspectRow);
+    panel.appendChild(el('h4', 'layout-title', '上下留白'));
+    const spacingRow = el('div', 'row-btns');
+    for (const value of cfg.spacings) {
+      const b = el('button', `btn small${spacing === value ? ' active' : ''}`, MEDIA_SPACING_LABELS[value] || value);
+      b.type = 'button';
+      b.dataset.layoutAction = 'media-spacing';
+      b.dataset.value = value;
+      b.dataset.blockId = block.id;
+      b.setAttribute('aria-pressed', spacing === value ? 'true' : 'false');
+      spacingRow.appendChild(b);
+    }
+    panel.appendChild(spacingRow);
+    panel.appendChild(el('p', 'field-hint', '画幅改变图片的宽高比；上下留白只调整这一块与前后区块的距离。'));
+    section.appendChild(panel);
+    return section;
+  }
+  function commitMediaLayout(blockId, field, value) {
+    const block = findBlock(blockId);
+    if (!block) return;
+    const cfg = blockDef(block).layout;
+    if (!cfg || cfg.type !== 'media') return;
+    const allowed = field === 'aspect' ? cfg.aspects : field === 'spacing' ? cfg.spacings : null;
+    if (!allowed || !allowed.includes(value)) return;
+    const entry = state.doc.layout[blockId] || { aspect: cfg.defaultAspect, spacing: cfg.defaultSpacing };
+    if (entry[field] === value) return;
+    const before = MODEL.clone(state.doc);
+    const after = MODEL.clone(before);
+    after.layout[blockId] = { ...entry, [field]: value };
+    after.revision = before.revision + 1;
+    state.doc = after;
+    state.past.push(before);
+    if (state.past.length > 60) state.past.shift();
+    state.future = [];
+    invalidateAgent();
+    saveDraftNow();
+    updateToolbar();
+    renderInspector();
+    renderCanvas();
+  }
   function renderGridLayoutPanel(block, def) {
     const cfg = def.layout;
     const entry = state.doc.layout[block.id];
@@ -1144,6 +1216,18 @@
     return Object.entries(def.fields)
       .filter(([, fdef]) => fdef.type === 'text' && fdef.agentEditable === true)
       .map(([name]) => name);
+  }
+  function agentLayoutFieldsFor(block) {
+    const def = blockDef(block);
+    return def && def.layout && def.layout.type === 'media' ? ['aspect', 'spacing'] : [];
+  }
+  function layoutSummaryText(layout) {
+    if (!layout) return 'layout: null';
+    if (layout.type === 'split') return `两列分栏 · ${layout.columns} 列`;
+    if (layout.type === 'media') {
+      return `图片画幅 ${mediaValueLabel('aspect', layout.aspect)} · 上下留白 ${mediaValueLabel('spacing', layout.spacing)}`;
+    }
+    return `作品网格 · ${layout.columns} 列`;
   }
   async function copyText(text) {
     try {
@@ -1191,7 +1275,11 @@
       blockKind: block.kind,
       baseRevision: state.doc.revision,
       widthPx: state.widthPx,
-      layout: layout ? { type: layout.type, columns: layout.columns } : null,
+      layout: layout
+        ? layout.type === 'media'
+          ? { type: 'media', aspect: layout.aspect, spacing: layout.spacing }
+          : { type: layout.type, columns: layout.columns }
+        : null,
       question: state.agent.question.trim(),
       fields,
     };
@@ -1207,15 +1295,14 @@
   function buildAgentAnswerArea(block) {
     const wrap = el('div', 'agent-answer');
     const editFields = agentFieldsFor(block);
-    if (!editFields.length) {
-      wrap.appendChild(el('p', 'field-hint', '此区块没有可由 Agent 改写的文字字段；请直接在上方编辑，或换一个有文字字段的区块。'));
+    const layoutFields = agentLayoutFieldsFor(block);
+    if (!editFields.length && !layoutFields.length) {
+      wrap.appendChild(el('p', 'field-hint', '此区块没有可由 Agent 改写的字段；请直接在上方编辑，或换一个有可改内容的区块。'));
       return wrap;
     }
     const def = blockDef(block);
     const layout = MODEL.layoutForBlock(state.template, state.doc, block, state.widthPx);
-    const layoutText = layout
-      ? `${layout.type === 'split' ? '两列分栏' : '作品网格'} · ${layout.columns} 列`
-      : 'layout: null';
+    const layoutText = layoutSummaryText(layout);
     wrap.appendChild(
       el('p', 'field-hint', `请求会带上：画布 ${state.widthPx}px · ${layoutText} · 修订 ${state.doc.revision}。页面浏览数据、相邻区块、图片和词条库不会进入请求。`),
     );
@@ -1241,11 +1328,15 @@
       card.appendChild(el('p', 'sub', state.agent.preview.summary));
       if (!hasChanges) card.appendChild(el('p', 'agent-empty', '仅有建议，无可应用的改动'));
       for (const change of state.agent.preview.changes) {
-        const fdef = def.fields[change.field] || {};
+        const isLayout = change.op === 'setLayout';
+        const label = isLayout
+          ? MEDIA_LAYOUT_LABELS[change.field] || change.field
+          : (def.fields[change.field] || {}).label || change.field;
+        const shown = value => (isLayout ? mediaValueLabel(change.field, value) : value || '（空）');
         const box = el('div', 'agent-change');
-        box.appendChild(el('div', 'agent-change-field', fdef.label || change.field));
-        box.appendChild(el('div', 'agent-change-old', `原：${change.oldValue || '（空）'}`));
-        box.appendChild(el('div', 'agent-change-new', `新：${change.newValue || '（空）'}`));
+        box.appendChild(el('div', 'agent-change-field', label));
+        box.appendChild(el('div', 'agent-change-old', `原：${shown(change.oldValue)}`));
+        box.appendChild(el('div', 'agent-change-new', `新：${shown(change.newValue)}`));
         card.appendChild(box);
       }
       if (state.agent.preview.affected.length) {
@@ -1287,16 +1378,19 @@
     section.dataset.agentSection = '';
     section.appendChild(el('h3', '', '请 Agent 建议'));
     const editFields = agentFieldsFor(block);
-    if (!editFields.length) {
-      section.appendChild(el('p', 'field-hint', '此区块没有可由 Agent 改写的文字字段；请直接在上方编辑，或换一个有文字字段的区块。'));
+    const layoutFields = agentLayoutFieldsFor(block);
+    if (!editFields.length && !layoutFields.length) {
+      section.appendChild(el('p', 'field-hint', '此区块没有可由 Agent 改写的字段；请直接在上方编辑，或换一个有可改内容的区块。'));
       return section;
     }
+    const scopeLabels = [
+      ...editFields.map(name => def.fields[name].label || name),
+      ...layoutFields.map(field => MEDIA_LAYOUT_LABELS[field] || field),
+    ];
     const scope = el('div', 'agent-scope');
     scope.dataset.agentScope = '';
-    scope.appendChild(
-      el('div', 'agent-scope-title', `这个区块的 Agent 可改项：${editFields.map(name => def.fields[name].label || name).join('、')}`),
-    );
-    scope.appendChild(el('p', 'field-hint', '只改上述文字字段；图片、布局和列表条目请在右侧面板或画布里调整。'));
+    scope.appendChild(el('div', 'agent-scope-title', `这个区块的 Agent 可改项：${scopeLabels.join('、')}`));
+    scope.appendChild(el('p', 'field-hint', '只改上述字段；图片素材、列表条目等请在右侧面板或画布里调整。'));
     section.appendChild(scope);
     section.appendChild(el('p', 'field-hint', '手动复制请求 → 粘贴答案 JSON。'));
     const qWrap = el('div', 'sub-field');
@@ -1452,10 +1546,20 @@
       return;
     }
     const changes = [];
+    const layoutCfg = blockDef(block).layout;
     for (const op of answer.ops) {
-      const oldValue = target.fields[op.field];
-      target.fields[op.field] = op.value;
-      changes.push({ field: op.field, oldValue, newValue: op.value });
+      if (op.op === 'setLayout') {
+        const currentEntry = previewDoc.layout[block.id] || (layoutCfg && layoutCfg.type === 'media'
+          ? { aspect: layoutCfg.defaultAspect, spacing: layoutCfg.defaultSpacing }
+          : {});
+        const oldValue = currentEntry[op.field];
+        previewDoc.layout[block.id] = { ...currentEntry, [op.field]: op.value };
+        changes.push({ op: op.op, field: op.field, oldValue, newValue: op.value });
+      } else {
+        const oldValue = target.fields[op.field];
+        target.fields[op.field] = op.value;
+        changes.push({ op: op.op, field: op.field, oldValue, newValue: op.value });
+      }
     }
     const index = state.doc.blocks.findIndex(b => b.id === block.id);
     const affected = state.doc.blocks.slice(index + 1).map(b => blockDef(b).label);
@@ -1490,7 +1594,10 @@
     const before = MODEL.clone(state.doc);
     const after = MODEL.clone(state.doc);
     const target = after.blocks.find(b => b.id === block.id);
-    for (const op of ops) target.fields[op.field] = op.value;
+    for (const op of ops) {
+      if (op.op === 'setLayout') after.layout[block.id] = { ...(after.layout[block.id] || {}), [op.field]: op.value };
+      else target.fields[op.field] = op.value;
+    }
     after.revision = before.revision + 1;
     state.doc = after;
     state.past.push(before);
@@ -1606,7 +1713,14 @@
       sec.appendChild(renderField(block, def, name, fdef, block.fields[name]));
     }
     frag.appendChild(sec);
-    if (def.layout) frag.appendChild(def.layout.type === 'split' ? renderSplitLayoutPanel(block, def) : renderGridLayoutPanel(block, def));
+    if (def.layout) {
+      const layoutPanel = def.layout.type === 'split'
+        ? renderSplitLayoutPanel(block, def)
+        : def.layout.type === 'media'
+          ? renderMediaLayoutPanel(block, def)
+          : renderGridLayoutPanel(block, def);
+      frag.appendChild(layoutPanel);
+    }
     frag.appendChild(renderAgentSection(block));
     box.replaceChildren(frag);
     refreshErrorSummary();
@@ -1823,6 +1937,14 @@
     const cfg = blockDef(block).layout;
     if (action === 'columns') {
       commitGridColumns(blockId, Number(btn.dataset.columns));
+      return;
+    }
+    if (action === 'media-aspect') {
+      commitMediaLayout(blockId, 'aspect', btn.dataset.value);
+      return;
+    }
+    if (action === 'media-spacing') {
+      commitMediaLayout(blockId, 'spacing', btn.dataset.value);
       return;
     }
     const entry = state.doc.layout[blockId];

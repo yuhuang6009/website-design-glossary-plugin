@@ -19,7 +19,7 @@
 | --- | --- |
 | `id` / `version` / `label` / `summary` | 模板身份；v2 为 `version: 2` |
 | `themes[]` | `id`、`label`、`labelEn`、`tagline`、`summary`、`swatch`、`assets`（该主题可用画面）、`skeleton`（空白骨架的区块实例 `{id, kind}`）、`layout`（骨架区块的初始比例/列数）、`sample`（`blockId → 字段值` 的完整示例） |
-| `blocks{}` | 区块库，键是 `kind`。每个区块：`label`、`labelEn`、`group`、`hint`、`anchor`、`heading`（1 表示主标题块）、`fields`、`layout`（可选 split / grid 配置）、`blank`（空白初始值） |
+| `blocks{}` | 区块库，键是 `kind`。每个区块：`label`、`labelEn`、`group`、`hint`、`anchor`、`heading`（1 表示主标题块）、`fields`、`layout`（可选 split / grid / media 配置）、`blank`（空白初始值） |
 | `defaultConfig` | `page`（内容最大宽 1120，左右留白 16/24）、`previewWidths`、`blockGroups` |
 
 区块库（10 种）：`masthead`、`hero-split`、`hero-cover`、`work-grid`、`about`、`now`、`quote`、`links`、`image`、`footer`。
@@ -44,7 +44,7 @@
 ```
 
 - 文档的 `blocks` 是**有序数组**，每个区块 `{ id, kind, fields }`；`id` 唯一且作为导出锚点。区块增删、排序由工作台管理；`hero-split` / `hero-cover` 是 `heading: 1`，完整页面要求恰好一个主标题块。
-- `layout` 以区块 `id` 为键：分栏区块 `{ ratio }`，网格区块 `{ columns }`，仅这些区块允许出现。分栏约束：可分配宽 `W = min(视口 − 2×留白, 1120) − 32`，比例 `0.46–0.64`，左列 `≥320px`，右列 `≥240px`，`<768px` 堆叠。作品网格：`<768` 1 列、`768–1023` 2 列、`≥1024` 按 `columns`（2/3）。
+- `layout` 以区块 `id` 为键：分栏区块 `{ ratio }`，网格区块 `{ columns }`，图片区块 `{ aspect, spacing }`，仅这些区块允许出现。分栏约束：可分配宽 `W = min(视口 − 2×留白, 1120) − 32`，比例 `0.46–0.64`，左列 `≥320px`，右列 `≥240px`，`<768px` 堆叠。作品网格：`<768` 1 列、`768–1023` 2 列、`≥1024` 按 `columns`（2/3）。图片画幅 `aspect` 取 `wide` / `landscape` / `square` / `portrait`，上下留白 `spacing` 取 `compact` / `normal` / `airy`；旧草稿缺少图片布局时按默认值（`wide` / `normal`）补齐。
 - 链接目标接受：本页已存在区块的 `#id`、无凭据的 `https://` URL、`mailto:`，或**直接填邮箱地址**（例如 `hello@example.com`）。直接填邮箱在渲染与导出时自动生成 `mailto:` 链接。`http://`、`javascript:`、带用户名密码的 URL 和无效邮箱均拒绝。
 - 草稿存储键 `dtlCreateDocsV2`，按 `templateId:themeId` 保存。结构校验允许必填字段为空、列表为空（用于空白骨架与编辑中草稿）；预览 / 导出前另做完整度校验（必填文本、列表最少条目、链接有效、恰好一个主标题块）。旧 `dtlCreateDraftsV1` 不迁移。
 - 单写者锁继续使用 BroadcastChannel；第二个 Create 页显示遮罩，关闭原页后可重试。
@@ -53,9 +53,9 @@
 
 实时桥不在本轮范围；继续使用手动复制请求 / 粘贴答案。
 
-1. 面板列出可改写字段（`type:"text"` 且 `agentEditable:true`）。「附上此区块已填内容」默认关闭，打开后逐项勾选；`currentText` 可包含空字符串（空白区块），但仅限本次 `fields`。
-2. 请求 `create-request/2`：`schemaVersion`、`id`、`documentId`、`templateId`、`templateVersion`、`themeId`、`blockId`、`blockKind`、`baseRevision`、`widthPx`、`layout`（`null` 或 `{ type:"split"|"grid", columns }`）、`question`、`fields`、可选 `currentText`。
-3. 答复 `create-answer/2`：回显 `requestId`、`documentId`、`blockId`、`baseRevision`，带 `summary` 和 `ops`。`ops` 仅接受 `{ op:"replaceField", field, value }`，目标须在请求 `fields` 内且不重复；必填文本拒绝纯空白，可选文本允许空字符串，长度取模板定义。
+1. 面板在发请求前明确列出「这个区块的 Agent 可改项」：可改写文字字段（`type:"text"` 且 `agentEditable:true`），图片区块另加「画幅 / 上下留白」两项布局字段；并提示其它内容请在右侧面板或画布调整。「附上此区块已填内容」默认关闭，打开后逐项勾选；`currentText` 可包含空字符串（空白区块），但仅限本次 `fields`。
+2. 请求 `create-request/2`：`schemaVersion`、`id`、`documentId`、`templateId`、`templateVersion`、`themeId`、`blockId`、`blockKind`、`baseRevision`、`widthPx`、`layout`（`null`、`{ type:"split"|"grid", columns }`，或图片区块 `{ type:"media", aspect, spacing }`）、`question`、`fields`、可选 `currentText`。
+3. 答复 `create-answer/2`：回显 `requestId`、`documentId`、`blockId`、`baseRevision`，带 `summary` 和 `ops`。`ops` 接受 `{ op:"replaceField", field, value }`（目标须在请求 `fields` 内且不重复；必填文本拒绝纯空白，可选文本允许空字符串，长度取模板定义）与图片区块的 `{ op:"setLayout", field:"aspect"|"spacing", value }`（值取模板 `blocks.image.layout` 选项，同一布局字段至多一次）。`ops` 为空时预览显示「仅有建议，无可应用的改动」，不提供应用。
 4. 导入时与点击「应用」前都按当前文档/选区/`revision` 再校验；预览在内存副本上渲染，直接导出仍用已提交文档。应用后一次撤销；换区块、改内容、改宽度、撤销/重做、重新生成请求都会使旧请求/建议失效。
 
 请求样例（纸面志 · 首屏）：

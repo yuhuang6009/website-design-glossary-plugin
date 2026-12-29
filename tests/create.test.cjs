@@ -287,6 +287,18 @@ function kitchenDoc(theme) {
     assert.equal(M.layoutForBlock(template, doc, blockOf(doc, 'now'), 1440), null);
     const editorial = M.createDocument(template, 'editorial', { sample: true });
     assert.deepEqual(M.layoutForBlock(template, editorial, blockOf(editorial, 'work-grid'), 1440), { type: 'grid', columns: 2 });
+
+    const imageDoc = kitchenDoc(template.themes[0]);
+    const image = blockOf(imageDoc, 'image');
+    assert.deepEqual(M.layoutEntryFor(template, template.themes[0], image), { aspect: 'wide', spacing: 'normal' });
+    assert.deepEqual(M.layoutForBlock(template, imageDoc, image, 1440), { type: 'media', aspect: 'wide', spacing: 'normal' });
+    imageDoc.layout[image.id] = { aspect: 'portrait', spacing: 'airy' };
+    assert.deepEqual(M.layoutForBlock(template, imageDoc, image, 1440), { type: 'media', aspect: 'portrait', spacing: 'airy' });
+    assert.equal(M.validateDocument(imageDoc, template).ok, true, 'valid media layout');
+    imageDoc.layout[image.id] = { aspect: 'tall', spacing: 'normal' };
+    const badImageLayout = M.validateDocument(imageDoc, template);
+    assert.equal(badImageLayout.ok, false, 'invalid aspect rejected');
+    assert.match(badImageLayout.errors.join(' '), /aspect/);
     console.log('layout metrics ok');
   }
 
@@ -353,6 +365,11 @@ function kitchenDoc(theme) {
     assert.ok(!/<script/i.test(html));
     assert.ok(html.includes('mailto:hello@example.com'));
     assert.equal(countMatches(html, /<h1\b/g), 2, 'kitchen has two hero blocks');
+    const image = blockOf(doc, 'image');
+    assert.ok(html.includes('image-aspect-wide image-spacing-normal'), `${theme.id} default image layout classes`);
+    doc.layout[image.id] = { aspect: 'portrait', spacing: 'airy' };
+    const restyled = R.renderDocumentHtml(doc, template, { mode: 'export', widthPx: 1440 });
+    assert.ok(restyled.includes('image-aspect-portrait image-spacing-airy'), `${theme.id} custom image layout classes`);
   }
   console.log('all block kinds × themes render ok');
 
@@ -400,6 +417,33 @@ function kitchenDoc(theme) {
     assert.deepEqual(m.validateCreateAnswer(answer, { template, request, current }), { ok: true });
     assert.equal(m.validateCreateAnswer(answer, { template, request, current: { ...current, revision: 9 } }).ok, false);
     assert.equal(m.validateCreateAnswer({ ...answer, ops: [{ op: 'replaceField', field: 'primaryTarget', value: '#work' }] }, { template, request, current }).ok, false);
+
+    const imageDoc = kitchenDoc(template.themes[0]);
+    const image = blockOf(imageDoc, 'image');
+    const imageLayout = M.layoutForBlock(template, imageDoc, image, 1440);
+    const imageRequest = {
+      ...request,
+      id: 'create-int-image',
+      blockId: image.id,
+      blockKind: 'image',
+      layout: { type: imageLayout.type, aspect: imageLayout.aspect, spacing: imageLayout.spacing },
+      fields: ['caption'],
+    };
+    delete imageRequest.currentText;
+    assert.deepEqual(m.validateCreateRequest(imageRequest, template), { ok: true });
+    const imageAnswer = {
+      ...answer,
+      requestId: imageRequest.id,
+      blockId: image.id,
+      ops: [
+        { op: 'replaceField', field: 'caption', value: '新的图注' },
+        { op: 'setLayout', field: 'aspect', value: 'portrait' },
+        { op: 'setLayout', field: 'spacing', value: 'compact' },
+      ],
+    };
+    const imageCurrent = { ...current, blockId: image.id, blockKind: 'image' };
+    assert.deepEqual(m.validateCreateAnswer(imageAnswer, { template, request: imageRequest, current: imageCurrent }), { ok: true });
+    assert.equal(m.validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'aspect', value: 'tall' }] }, { template, request: imageRequest, current: imageCurrent }).ok, false);
   }
   console.log('validator integration ok');
 

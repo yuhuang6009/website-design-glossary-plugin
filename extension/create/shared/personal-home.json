@@ -459,6 +459,13 @@
         "alt": { "type": "text", "label": "替代文本", "required": false, "maxLength": 160 },
         "caption": { "type": "text", "label": "图注", "required": false, "maxLength": 100, "agentEditable": true }
       },
+      "layout": {
+        "type": "media",
+        "aspects": ["wide", "landscape", "square", "portrait"],
+        "spacings": ["compact", "normal", "airy"],
+        "defaultAspect": "wide",
+        "defaultSpacing": "normal"
+      },
       "blank": { "assetId": "", "alt": "", "caption": "" }
     },
     "footer": {

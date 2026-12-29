@@ -376,8 +376,9 @@
     const isInteractiveTarget = isButtonTarget || t.explicitRole === 'link' || (t.tag === 'a' && f.hasHref);
     const sameClassSiblings = f.sameClassSiblingCount || 0;
     const sameSiblings = sameClassSiblings + ((t.tag === 'article' || t.tag === 'li') ? f.sameTagSiblingCount || 0 : 0);
+    const explicitCardSection = t.tag === 'section' && Array.isArray(t.classes) && t.classes.some(name => /card|tile/i.test(String(name)));
     if (
-      ['article', 'li', 'div', 'section'].includes(t.tag) &&
+      (['article', 'li', 'div'].includes(t.tag) || explicitCardSection) &&
       !isInteractiveTarget &&
       !isHeadingTarget &&
       !isNavTarget &&

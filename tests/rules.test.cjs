@@ -124,6 +124,17 @@ const cases = [
   assert.equal(resHeading.candidates.some(c => c.termId === 'card'), false, 'heading inside a card stays heading');
   assert.ok(resHeading.candidates.some(c => c.termId === 'heading' && c.kind === 'element-semantics'));
 
+  const sectionWrap = structuredClone(fx('selection-evidence.work-card.json'));
+  sectionWrap.target.tag = 'section';
+  sectionWrap.target.implicitRole = 'region';
+  sectionWrap.target.classes = ['block', 'block-work-grid'];
+  sectionWrap.facts.sameTagSiblingCount = 0;
+  sectionWrap.facts.sameClassSiblingCount = 3;
+  sectionWrap.facts.descendantHeadingCount = 4;
+  sectionWrap.facts.descendantLinkCount = 3;
+  const resSectionWrap = DTL.evaluate(sectionWrap, {});
+  assert.equal(resSectionWrap.candidates.some(c => c.termId === 'card'), false, 'section wrapper around cards is not itself a card');
+
   const arrows = structuredClone(fx('selection-evidence.pagination.json'));
   arrows.target.classes = [];
   arrows.target.nameHint = 'Prev Next';

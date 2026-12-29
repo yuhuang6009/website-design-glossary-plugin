@@ -5,10 +5,10 @@
 ## 你要做的事
 
 1. 读取请求 JSON。`blockKind` 是区块类型（如 `hero-split`、`hero-cover`、`work-grid`、`about`、`now`、`quote`、`links`、`image`、`masthead`、`footer`）；`blockId` 是页面里这个区块实例的锚点。参考 `create/templates/personal-home.json` 中该 `blockKind` 的字段说明和长度限制，以及 `themes[themeId]` 的示例语气。
-2. 只回答 `fields` 白名单里的字段。可以只改其中一部分；不要改链接、画面、布局、列表结构，也不要新增字段或额外元数据。
-3. 返回一个可直接粘贴的 JSON 对象，`schemaVersion` 为 `create-answer/2`。将请求的 `id` 复制到 `requestId`，原样回显 `documentId`、`blockId` 和 `baseRevision`。`summary` 简要说明本次建议。每条操作仅含 `op: "replaceField"`、`field` 和纯文本 `value`，每个字段至多出现一次。可以参照[完整答复样例](../create/examples/create-answer.example.json)。
+2. 只回答 `fields` 白名单里的字段。可以只改其中一部分；不要改链接、画面素材、列表结构，也不要新增字段或额外元数据。若 `blockKind` 是 `image`，还可以在 `ops` 里用 `setLayout` 调整 `aspect`（`wide` / `landscape` / `square` / `portrait`）或 `spacing`（`compact` / `normal` / `airy`），当前值见请求 `layout`，允许值见模板 `blocks.image.layout`；其它区块不要提出布局改动。
+3. 返回一个可直接粘贴的 JSON 对象，`schemaVersion` 为 `create-answer/2`。将请求的 `id` 复制到 `requestId`，原样回显 `documentId`、`blockId` 和 `baseRevision`。`summary` 简要说明本次建议。文本改动用 `{ "op": "replaceField", "field": "...", "value": "..." }`，图片布局改动用 `{ "op": "setLayout", "field": "aspect" | "spacing", "value": "..." }`；每个字段（同一操作内）至多出现一次。可以参照[完整答复样例](../create/examples/create-answer.example.json)。
 4. 保持用户原文的语言与语气；必填字段（`title` 等）不要给纯空白，可选字段可留空，长度不超过模板的 `maxLength`。
-5. 如果 `fields` 为空或请求有异常，直接向用户说明，不要编造 JSON。
+5. 如果 `fields` 为空或请求有异常，直接向用户说明，不要编造 JSON。若只有建议而没有可执行改动，返回 `ops: []` 即可。
 
 ## 示例
 

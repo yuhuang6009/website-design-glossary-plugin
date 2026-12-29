@@ -134,6 +134,11 @@
       const ratio = typeof preferred.ratio === 'number' ? preferred.ratio : def.layout.defaultRatio;
       return { ratio: Math.round(clamp(ratio, def.layout.minFirstRatio, def.layout.maxFirstRatio) * 1000) / 1000 };
     }
+    if (def.layout.type === 'media') {
+      const aspect = def.layout.aspects.includes(preferred.aspect) ? preferred.aspect : def.layout.defaultAspect;
+      const spacing = def.layout.spacings.includes(preferred.spacing) ? preferred.spacing : def.layout.defaultSpacing;
+      return { aspect, spacing };
+    }
     const columns = Number.isInteger(preferred.columns) && def.layout.desktopColumns.includes(preferred.columns)
       ? preferred.columns
       : def.layout.defaultColumns;
@@ -304,6 +309,10 @@
         if (typeof ratio !== 'number' || !Number.isFinite(ratio) || ratio < cfg.minFirstRatio || ratio > cfg.maxFirstRatio) {
           errors.push(`layout.${blockId}.ratio 必须在 ${cfg.minFirstRatio}–${cfg.maxFirstRatio} 之间`);
         }
+      } else if (cfg.type === 'media') {
+        for (const key of Object.keys(entry)) if (key !== 'aspect' && key !== 'spacing') errors.push(`layout.${blockId}.${key}：未知字段`);
+        if (!cfg.aspects.includes(entry.aspect)) errors.push(`layout.${blockId}.aspect 必须为 ${cfg.aspects.join(' / ')}`);
+        if (!cfg.spacings.includes(entry.spacing)) errors.push(`layout.${blockId}.spacing 必须为 ${cfg.spacings.join(' / ')}`);
       } else {
         for (const key of Object.keys(entry)) if (key !== 'columns') errors.push(`layout.${blockId}.${key}：未知字段`);
         if (!Number.isInteger(entry.columns) || !cfg.desktopColumns.includes(entry.columns)) {
@@ -443,6 +452,11 @@
         columns: splitColumns(def.layout, pageConfig(template), widthPx),
         ratio,
       };
+    }
+    if (def.layout.type === 'media') {
+      const aspect = entry && def.layout.aspects.includes(entry.aspect) ? entry.aspect : def.layout.defaultAspect;
+      const spacing = entry && def.layout.spacings.includes(entry.spacing) ? entry.spacing : def.layout.defaultSpacing;
+      return { type: 'media', aspect, spacing };
     }
     return { type: 'grid', columns: gridColumns(template, block, entry, widthPx) };
   }
