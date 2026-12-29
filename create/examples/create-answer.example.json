@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "create-answer/1",
+  "requestId": "create-54a5",
+  "documentId": "doc-weekend-01",
+  "blockId": "hero-copy",
+  "baseRevision": 3,
+  "summary": "把主行动具体成作品合集，保留原来的跳转目标。",
+  "ops": [
+    { "op": "replaceField", "field": "primaryLabel", "value": "浏览路线与声音作品" }
+  ]
+}

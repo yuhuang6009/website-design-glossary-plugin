@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "create-request/1",
+  "id": "create-54a5",
+  "documentId": "doc-weekend-01",
+  "templateId": "personal-home",
+  "templateVersion": 1,
+  "blockId": "hero-copy",
+  "baseRevision": 3,
+  "widthPx": 768,
+  "layout": { "group": "hero-split", "columns": 2 },
+  "question": "让第一次来的访客更快明白可以去哪里看作品。",
+  "fields": ["eyebrow", "title", "summary", "primaryLabel"],
+  "currentText": { "summary": "我记录街角、夜路和偶遇的声音。", "primaryLabel": "查看作品" }
+}
