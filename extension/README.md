@@ -22,7 +22,10 @@ Live 模式的浏览器扩展：在真实网页上指到元素 → 显示中英�
 - 实时答案与手动粘贴共用同一套严格校验（`validateAnswer`）与「采用 / 忽略」；换选区、修改问题 / 文字授权、取消请求或 Esc 退出时发送 `request.cancel`，晚到答案不再显示。
 - 未配对、断线或校验失败时保留「复制给 Agent（Markdown）/ 复制 JSON」离线兜底。
 - 仅允许连接 `ws://127.0.0.1:<port>` / `ws://localhost:<port>`；配对码不持久化，配对成功后存 `dtlBridgeConfig = { url, resumeToken, sessionId }`。默认地址暂用 `ws://127.0.0.1:17321`，可在面板修改，待 Codex 桥 README 公布默认端口与配对码获取方式后对齐。
-- `choices` / `followUp` 首轮只保留字段提示，不做交互。
+- `choices` / `followUp`（扩展侧已实现，真实桥联调待 Codex 桥侧补丁）：`hello` 上报 `['choices', 'followUp']`，按 `hello.ok` 返回的能力交集启用。
+  - `choices`：答复里的候选渲染为按钮；点选后显示「第二轮确认」——问题写明「我选了『…』，请结合证据确认并说明怎么描述」，本轮默认脱敏（不带页面文字/标题），可重新勾选「包含选中文字 / 包含页面标题」并实时更新隐私摘要与请求预览。
+  - `followUp`：显示追问问题与输入框；填写回答后预览更新，发送时为「追问：… / 我的回答：…」。
+  - 第二轮生成新的 `requestId`，沿用当前选区与 v0.1 `AgentRequest` 格式；外层 `parent` 带上一轮 `requestId` / `answerId`，且只带 `choiceId` 或 `followUpId`；不带上一轮的额外文字/标题授权。能力未启用时只展示基础答复。取消、失败、断线仍保留复制兜底。
 
 真实 Edge 后台 WebSocket 握手已确认携带 `Origin: chrome-extension://<扩展ID>` 与 `Host: 127.0.0.1:<端口>`（临时副本测试）。Codex 桥可按已配置的扩展 ID 校验 `Origin`。
 
@@ -36,6 +39,7 @@ Live 模式的浏览器扩展：在真实网页上指到元素 → 显示中英�
   - 「复制给 Agent 的描述」（已识别词条时，用 `describeForAgent`）。
   - `?` / 任意元素：「复制给 Agent（Markdown）」/「复制 JSON」：先导出**脱敏快照**（白名单）；默认不含标题、路径、链接原文、id、选中文字、查询串；可勾选包含选中文字 / 页面标题；带预览。
 - 采纳：粘贴 Agent 答案 JSON → 校验 `schemaVersion` / `requestId` / 词条结构（`status: proposed`）→ 采用后写 `chrome.storage.local`（`user-confirmed`）并记本地锚点绑定 → 再次指到同元素命中本地词条。
+- 本地词条管理（`options.html`）：面板底部「管理本地词条」或扩展详情页的「扩展选项」可打开。列出已采用的本地词条（中英文、定义、更多信息、限定范围、更新时间）与每个词条关联的页面绑定；可删除单条绑定、删除词条（同时删除它的绑定）。支持导出 JSON 备份（`format: design-term-lens-backup`、`schemaVersion: 0.1`、`exportedAt`、`userTerms`、`bindings`）与导入备份：同 ID 词条覆盖、绑定按页面与元素去重、无主绑定丢弃，并显示导入/跳过计数；导入前有确认提示，非法文件不会改动现有数据。存储 key 仍为 `dtlUserTerms` / `dtlBindings`，原有采用流程语义不变。面板打开时通过 `chrome.storage.onChanged` 实时同步计数并重新评估当前选区。
 
 ## 本地词条（v0.1 · 来自 `terms/terms.json`）
 
@@ -51,8 +55,9 @@ node extension/scripts/build-terms.mjs   # terms/terms.json → extension/src/te
 
 ```
 extension/
-  manifest.json          MV3 清单（activeTab + scripting + storage）
-  background.js          点扩展图标：按需注入 6 个脚本并切换 picker
+  manifest.json          MV3 清单（activeTab + scripting + storage；options_ui 指向 options.html）
+  background.js          点扩展图标：按需注入 6 个脚本并切换 picker；打开本地词条管理页
+  options.html           本地词条管理页（词条 / 绑定列表、删除、导出 / 导入 JSON 备份）
   scripts/build-terms.mjs  terms/terms.json → src/terms.data.js 生成脚本
   src/sites.js           SiteRegistry + hash 路由归一化（去掉 hash 查询段）
   src/terms.data.js      生成的 30 条 TermEntry（勿手改）
@@ -61,8 +66,11 @@ extension/
   src/rules.js           分层规则引擎（element-semantics / design-pattern）、本地绑定（含 pageKey）、答案校验
   src/bridge.js          v0.2 本地桥客户端：WebSocket 配对/恢复、重连、请求/答案/回执/取消（由 background 加载）
   src/content.js         点选、Shadow DOM 浮层、面板、复制 / 粘贴采纳、实时 Agent 面板
+  src/userstore.js       本地词条备份 / 导入校验 / 合并去重 / 删除（options 页面与单测共用）
+  src/options.js         本地词条管理页逻辑
 tests/rules.test.cjs     Node 单元测试（规则 / 脱敏 / Markdown / 校验 / 站点 / 绑定边界）
 tests/bridge.test.cjs    Node 单元测试（配对 / hello.ok / 请求 / 答案 / ack / 取消 / 重连恢复 / 认证错误）
+tests/userstore.test.cjs Node 单元测试（词条 / 绑定规范化、备份往返、合并去重、删除）
 ```
 
 ## 测试
@@ -70,6 +78,7 @@ tests/bridge.test.cjs    Node 单元测试（配对 / hello.ok / 请求 / 答案
 ```bash
 node tests/rules.test.cjs
 node tests/bridge.test.cjs
+node tests/userstore.test.cjs
 node --test agent-workflow/verify.mjs   # Codex 工作流 6 项
 ```
 

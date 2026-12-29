@@ -15,6 +15,7 @@
 - 在任意网页上点选元素，显示中英文术语、定义、为什么这么叫、容易混淆的概念、证据与「一句话跟 Agent 说」；`↑ 父级 / ↓ 子级` 可切到容器/子元素。
 - 内置 30 条术语（22 条通用 + 8 条作者站点项目词）；其他网站上的通用元素（按钮、链接、输入框、标签页、卡片、Canvas 等）也能按规则识别，没把握时显示 `?` 并列出候选。
 - 可选实时 Agent：把当前选区通过本地桥发给 Codex，Codex 回传判断与建议词条，你在面板上点「采用 / 忽略」；新词条只存在你的浏览器本地。
+- 本地词条管理：面板底部「管理本地词条」（或扩展详情 → 扩展选项）可查看/删除已采用词条与页面绑定，并导出/导入 JSON 备份。
 - 不想接 Agent 时，可复制脱敏请求（Markdown / JSON）给任意 Agent，再粘贴 Agent 返回的答案 JSON 采用。
 
 ### 环境要求
@@ -190,12 +191,12 @@
   2. `codex mcp add dtl_bridge -- node <仓库路径>/bridge/run.mjs --extension-id <Edge 扩展 ID>`（扩展 ID 见 `edge://extensions`）
   3. 重启 Codex（Desktop 需完全退出重开）并打开使用该 MCP 的会话；另开终端运行 `node bridge/run.mjs --pair-code` 取得一次性配对码（`--daemon-status` 查 PID/端口，`--stop-daemon` 停止清理）
   4. 扩展面板「连接 Agent 桥」填 `ws://127.0.0.1:17321` + 配对码；在 Codex 输入 `dtl live on`（或 `$dtl-live on`），之后浏览器里每个选区点「问 Agent（实时）」即可连续处理，详见 [`agent-workflow/live.md`](agent-workflow/live.md)
-- 首轮只使用 v0.1 的 `AgentRequest` / `AgentAnswer`；`choices` / `followUp` 字段已预留，扩展收到时仅提示后续启用。
+- 首轮使用 v0.1 的 `AgentRequest` / `AgentAnswer`；`choices` / `followUp` 第二轮交互扩展侧已实现（能力协商、选项按钮 / 追问输入、第二轮确认与默认脱敏、新 `requestId` + `parent`，假桥 + 真实 Edge E2E 通过）。桥侧让 `interaction` 随 `answer.ready` 送达、校验 `parent` 归属后做真实桥联调（待 Codex 桥侧补丁）。
 
 ## 下一步
 
 1. 用户在自己的 Edge + Codex 会话按上述步骤试用实时桥；反馈交互是否顺手、配对是否清晰。
-2. 根据反馈迭代：`choices` / `followUp` 真正交互、本地词条管理（查看 / 删除已采用词条与绑定）、配对界面与文案优化、词条补充（须经用户确认）。
+2. 根据反馈迭代：配对界面与文案优化、词条补充（须经用户确认）。本地词条管理（查看 / 删除词条与绑定、导出 / 导入备份）已完成；`choices` / `followUp` 扩展侧已完成，待 Codex 桥侧补丁后做真实桥联调。
 3. Create 原型与 Imitate 仍按原计划后置。
 
 ## License

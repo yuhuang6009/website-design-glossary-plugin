@@ -7,6 +7,10 @@
   "action": {
     "default_title": "术语透镜：开启 / 关闭点选（Esc 退出）"
   },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
   "background": {
     "service_worker": "background.js"
   }

@@ -3,6 +3,7 @@
   const BRIDGE_VERSION = '0.2';
   const DEFAULT_URL = 'ws://127.0.0.1:17321';
   const REQUEST_STATES = new Set(['queued', 'claimed', 'answered', 'cancelled', 'expired']);
+  const CLIENT_CAPABILITIES = ['choices', 'followUp'];
   const DEFAULT_RECONNECT_DELAYS = [1000, 2000, 5000, 10000];
 
   function isLoopbackWsUrl(raw) {
@@ -51,6 +52,7 @@
         url: config.url || DEFAULT_URL,
         defaultUrl: DEFAULT_URL,
         sessionId: config.sessionId || null,
+        capabilities: status === 'connected' ? capabilities.slice() : [],
         lastError,
       };
     }
@@ -207,9 +209,9 @@
       listen('open', () => {
         if (ws !== sock) return;
         if (pendingPairingToken && !config.resumeToken) {
-          sendRaw({ type: 'hello', pairingToken: pendingPairingToken, capabilities: [] });
+          sendRaw({ type: 'hello', pairingToken: pendingPairingToken, capabilities: CLIENT_CAPABILITIES });
         } else {
-          sendRaw({ type: 'hello', resumeToken: config.resumeToken, capabilities: [] });
+          sendRaw({ type: 'hello', resumeToken: config.resumeToken, capabilities: CLIENT_CAPABILITIES });
         }
         clearAuthTimer();
         authTimer = setTimer(() => {
@@ -251,7 +253,8 @@
         config.sessionId = msg.sessionId;
         config.resumeToken = msg.resumeToken;
         pendingPairingToken = null;
-        capabilities = Array.isArray(msg.capabilities) ? msg.capabilities : [];
+        const serverCapabilities = Array.isArray(msg.capabilities) ? msg.capabilities : [];
+        capabilities = CLIENT_CAPABILITIES.filter(cap => serverCapabilities.includes(cap));
         attempt = 0;
         lastError = '';
         status = 'connected';
@@ -261,7 +264,14 @@
         schedulePing();
         emitState();
         if (activeRequest && !activeRequest.final && !activeRequest.cancelled) {
-          sendRaw({ type: 'request.submit', sessionId: config.sessionId, requestId: activeRequest.requestId, request: activeRequest.request });
+          const payload = {
+            type: 'request.submit',
+            sessionId: config.sessionId,
+            requestId: activeRequest.requestId,
+            request: activeRequest.request,
+          };
+          if (activeRequest.parent) payload.parent = activeRequest.parent;
+          sendRaw(payload);
         }
         for (const ack of pendingAcks.values()) {
           sendRaw({ type: 'answer.received', sessionId: config.sessionId, requestId: ack.requestId, answerId: ack.answerId });
@@ -399,15 +409,20 @@
       return { ok: true, state: state() };
     }
 
-    function submit(request) {
+    function submit(request, parent) {
       if (!request || typeof request !== 'object' || typeof request.id !== 'string' || !request.id) {
         return { ok: false, error: '请求缺少 id，无法发送实时桥' };
+      }
+      if (parent !== undefined && (typeof parent !== 'object' || parent === null || Array.isArray(parent))) {
+        return { ok: false, error: 'parent 格式不正确，无法发送实时桥' };
       }
       if (status !== 'connected' || !ws) {
         return { ok: false, error: '实时桥未连接，请先配对或使用复制请求', state: state() };
       }
-      activeRequest = { requestId: request.id, request, cancelled: false, final: false };
-      const sent = sendRaw({ type: 'request.submit', sessionId: config.sessionId, requestId: request.id, request });
+      activeRequest = { requestId: request.id, request, parent: parent || null, cancelled: false, final: false };
+      const payload = { type: 'request.submit', sessionId: config.sessionId, requestId: request.id, request };
+      if (parent) payload.parent = parent;
+      const sent = sendRaw(payload);
       if (!sent) {
         activeRequest = null;
         return { ok: false, error: '实时桥连接不可用，请稍后重试或使用复制请求', state: state() };
@@ -452,7 +467,7 @@
         case 'DTL_BRIDGE_DISCONNECT':
           return disconnect();
         case 'DTL_BRIDGE_SUBMIT':
-          return submit(msg.request);
+          return submit(msg.request, msg.parent);
         case 'DTL_BRIDGE_CANCEL':
           return cancel(msg.requestId);
         case 'DTL_BRIDGE_ACK':

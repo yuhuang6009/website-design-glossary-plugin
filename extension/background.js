@@ -57,6 +57,15 @@ chrome.runtime.onConnect.addListener(port => {
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg && msg.type === 'DTL_OPEN_OPTIONS') {
+    try {
+      chrome.runtime.openOptionsPage();
+      sendResponse({ ok: true });
+    } catch (err) {
+      sendResponse({ ok: false, error: err && err.message ? err.message : String(err) });
+    }
+    return;
+  }
   if (!msg || typeof msg.type !== 'string' || !msg.type.startsWith('DTL_BRIDGE_')) return;
   bridge
     .handleContentMessage(msg, sender)

@@ -109,7 +109,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
   assert.equal(ws.url, 'ws://127.0.0.1:17321');
   assert.equal(stored.resumeToken, null, 'pairing token must not be saved before hello.ok');
   ws.open();
-  assert.deepStrictEqual(ws.last(), { bridgeVersion: '0.2', type: 'hello', pairingToken: 'pair-1', capabilities: [] });
+  assert.deepStrictEqual(ws.last(), { bridgeVersion: '0.2', type: 'hello', pairingToken: 'pair-1', capabilities: ['choices', 'followUp'] });
   assert.equal(timers.pending() > 0, true, 'auth timeout armed');
   ws.message({
     bridgeVersion: '0.2',
@@ -121,6 +121,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
   await tick();
   assert.equal(bridge.state().connected, true);
   assert.equal(bridge.state().sessionId, 'sess-1');
+  assert.deepStrictEqual(bridge.state().capabilities, ['choices'], 'capabilities are the intersection with this client');
   assert.equal(stored.resumeToken, 'res-1');
   assert.equal('pairingToken' in stored, false);
   assert.equal(timers.pending(), 1, 'keepalive timer armed after hello.ok');
@@ -164,6 +165,22 @@ const tick = () => new Promise(r => setTimeout(r, 0));
   });
   console.log('submit/status/answer/ack ok');
 
+  // ---- second round submit with parent ----
+  const req4 = { ...req1, id: 'req-4' };
+  const parent4 = { requestId: 'req-1', answerId: 'a-1', followUpId: 'f-1' };
+  assert.equal(bridge.submit(req4, parent4).ok, true);
+  assert.deepStrictEqual(ws.last(), {
+    bridgeVersion: '0.2',
+    type: 'request.submit',
+    sessionId: 'sess-1',
+    requestId: 'req-4',
+    request: req4,
+    parent: parent4,
+  });
+  assert.equal(bridge.submit({ ...req1, id: 'req-bad' }, []).ok, false, 'invalid parent rejected');
+  assert.equal(bridge.cancel('req-4').ok, true);
+  console.log('submit with parent ok');
+
   // ---- cancel ----
   const req2 = { ...req1, id: 'req-2' };
   assert.equal(bridge.submit(req2).ok, true);
@@ -178,7 +195,8 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 
   // ---- disconnect while pending -> reconnect resume, resend active request + queued ack ----
   const req3 = { ...req1, id: 'req-3' };
-  assert.equal(bridge.submit(req3).ok, true);
+  const parent3 = { requestId: 'req-1', answerId: 'a-1', choiceId: 'c-1' };
+  assert.equal(bridge.submit(req3, parent3).ok, true);
   ws.serverClose();
   await tick();
   assert.equal(bridge.state().status, 'reconnecting');
@@ -190,17 +208,19 @@ const tick = () => new Promise(r => setTimeout(r, 0));
   assert.equal(FakeWS.instances.length, 2);
   ws = FakeWS.instances[1];
   ws.open();
-  assert.deepStrictEqual(ws.last(), { bridgeVersion: '0.2', type: 'hello', resumeToken: 'res-1', capabilities: [] });
-  ws.message({ bridgeVersion: '0.2', type: 'hello.ok', sessionId: 'sess-1', resumeToken: 'res-2', capabilities: [] });
+  assert.deepStrictEqual(ws.last(), { bridgeVersion: '0.2', type: 'hello', resumeToken: 'res-1', capabilities: ['choices', 'followUp'] });
+  ws.message({ bridgeVersion: '0.2', type: 'hello.ok', sessionId: 'sess-1', resumeToken: 'res-2', capabilities: ['choices', 'followUp', 'unknown-cap'] });
   await tick();
   assert.equal(bridge.state().connected, true);
   assert.equal(stored.resumeToken, 'res-2');
+  assert.deepStrictEqual(bridge.state().capabilities, ['choices', 'followUp']);
   const sent = ws.sent.map(m => m.type);
   assert.ok(sent.includes('request.submit'), 'active request resent after resume');
   assert.ok(sent.includes('answer.received'), 'queued ack resent after resume');
   const resubmit = ws.sent.find(m => m.type === 'request.submit');
   assert.equal(resubmit.requestId, 'req-3');
   assert.deepStrictEqual(resubmit.request, req3);
+  assert.deepStrictEqual(resubmit.parent, parent3, 'parent resent after resume');
   console.log('reconnect/resume ok');
 
   // Closing the final panel drops the socket but preserves pairing for reopen.

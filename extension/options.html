@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>术语透镜 · 本地词条管理</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #f1f5f9; color: #0f172a; font: 14px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+.head h1 { margin: 0; font-size: 22px; letter-spacing: .01em; }
+.head .sub { margin: 6px 0 0; color: #64748b; font-size: 13px; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(15,23,42,.05); }
+.toolbar { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.stats { font-weight: 600; color: #334155; margin-right: auto; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 8px; padding: 6px 11px; font: 600 13px/1.3 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; cursor: pointer; }
+.btn:hover { background: #f1f5f9; }
+.btn.primary { background: #0f172a; border-color: #0f172a; color: #fff; }
+.btn.primary:hover { background: #1e293b; }
+.btn.small { padding: 3px 8px; font-size: 12px; }
+.btn.danger { color: #b91c1c; border-color: #fca5a5; }
+.btn.danger:hover { background: #fef2f2; }
+.status { flex-basis: 100%; margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 13px; background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; white-space: pre-wrap; }
+.status.ok { background: #f0fdf4; border-color: #86efac; color: #166534; }
+.status.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.status.error { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.section { margin-top: 24px; }
+.section h2 { margin: 0 0 10px; font-size: 16px; }
+.count { color: #64748b; font-weight: 500; font-size: 13px; }
+.list { display: flex; flex-direction: column; gap: 12px; }
+.empty { margin: 0; padding: 18px; border: 1px dashed #cbd5e1; border-radius: 12px; color: #64748b; background: #fff; }
+.term-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+.term-head .zh { font-size: 16px; font-weight: 700; }
+.term-head .en { color: #64748b; font-size: 12.5px; }
+.badge { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1; white-space: nowrap; }
+.badge.muted { background: #f1f5f9; color: #475569; }
+.def { margin: 6px 0 0; }
+.meta { margin: 6px 0 0; color: #64748b; font-size: 12px; word-break: break-word; }
+.term details { margin-top: 6px; }
+.term summary { cursor: pointer; color: #334155; font-weight: 600; font-size: 12.5px; }
+.extra { margin: 6px 0 0; display: flex; flex-direction: column; gap: 4px; color: #475569; font-size: 12.5px; }
+.extra p { margin: 0; }
+.extra b { color: #0f172a; }
+.extra ul { margin: 0; padding-left: 18px; }
+.extra a { color: #0369a1; word-break: break-all; }
+.bindings { margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.bindings-title { font-size: 12px; font-weight: 700; color: #64748b; }
+.binding-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+.binding-info { min-width: 0; flex: 1; }
+.binding-loc { font-size: 12px; color: #334155; word-break: break-word; }
+.binding-anchor { font-size: 11.5px; color: #64748b; word-break: break-word; }
+.bindings-empty { font-size: 12px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1>术语透镜 · 本地词条管理</h1>
+    <p class="sub">已采用的词条和页面绑定只保存在本机浏览器存储中，不会上传；删除、导入和导出都只影响当前浏览器。</p>
+  </header>
+
+  <section class="card toolbar">
+    <div class="stats" id="stats">正在读取…</div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="exportBtn">导出 JSON 备份</button>
+      <label class="btn">导入 JSON 备份<input type="file" id="importInput" accept="application/json,.json" hidden></label>
+      <button type="button" class="btn" id="refreshBtn">刷新</button>
+    </div>
+    <div id="status" class="status" role="status" hidden></div>
+  </section>
+
+  <section class="section">
+    <h2>本地词条 <span id="termCount" class="count"></span></h2>
+    <div id="terms" class="list"></div>
+    <p id="termsEmpty" class="empty" hidden>还没有采用过本地词条。在网页上点选元素并让 Agent 给出建议后，点击「采用为新词条」会出现在这里。</p>
+  </section>
+
+  <section class="section" id="orphanSection" hidden>
+    <h2>未关联词条的绑定 <span id="orphanCount" class="count"></span></h2>
+    <p class="sub">这些绑定引用了不存在的本地词条，可以在这里删除。</p>
+    <div id="orphans" class="list"></div>
+  </section>
+</main>
+<script src="src/userstore.js"></script>
+<script src="src/options.js"></script>
+</body>
+</html>
