@@ -9,8 +9,12 @@ const exampleRequest = loadJson('../examples/create-request.example.json');
 const exampleAnswer = loadJson('../examples/create-answer.example.json');
 
 function context(request = exampleRequest) {
-  const { templateId, templateVersion, documentId, blockId, baseRevision } = request;
-  return { template, request, current: { templateId, templateVersion, documentId, blockId, revision: baseRevision } };
+  const { templateId, templateVersion, documentId, blockId, blockKind, baseRevision } = request;
+  return {
+    template,
+    request,
+    current: { templateId, templateVersion, documentId, blockId, blockKind, revision: baseRevision },
+  };
 }
 
 function rejects(result, path) {
@@ -19,34 +23,56 @@ function rejects(result, path) {
   assert.ok(result.message);
 }
 
-test('personal-home template keeps the documented block order and valid seed content', () => {
+test('personal-home template v2 documents three themes and a reusable block library', () => {
   assert.equal(template.id, 'personal-home');
-  assert.equal(template.version, 1);
-  assert.deepEqual(template.blockOrder, ['masthead', 'hero-copy', 'hero-media', 'featured-work', 'now', 'footer']);
-  assert.deepEqual(Object.keys(template.blocks), template.blockOrder);
-  assert.deepEqual(template.blockOrder.filter(id => template.blocks[id].headingLevel === 1), ['hero-copy']);
-  assert.equal(template.blocks['hero-copy'].defaults.primaryTarget, '#featured-work');
-  assert.deepEqual(template.defaultConfig.layout, { ratios: { 'hero-split': 0.6 }, desktopWorkColumns: 3 });
-  for (const block of Object.values(template.blocks)) {
-    assert.deepEqual(Object.keys(block.fields), Object.keys(block.defaults));
-    for (const [name, field] of Object.entries(block.fields)) {
-      const value = block.defaults[name];
-      if (field.type === 'text') {
-        assert.equal(typeof value, 'string');
-        assert.ok(value.length <= field.maxLength);
-        if (field.required) assert.notEqual(value.trim(), '');
+  assert.equal(template.version, 2);
+  assert.deepEqual(template.themes.map(theme => theme.id), ['paper', 'warm', 'editorial']);
+  for (const theme of template.themes) {
+    const ids = theme.skeleton.map(entry => entry.id);
+    assert.equal(new Set(ids).size, ids.length, `${theme.id} skeleton ids unique`);
+    for (const entry of theme.skeleton) {
+      assert.ok(template.blocks[entry.kind], `${entry.kind} exists`);
+      assert.ok(theme.sample[entry.id], `${theme.id} sample for ${entry.id}`);
+      for (const [name, def] of Object.entries(template.blocks[entry.kind].fields)) {
+        const value = theme.sample[entry.id][name];
+        if (def.type === 'text') {
+          assert.equal(typeof value, 'string', `${theme.id}.${entry.id}.${name}`);
+          assert.ok(value.length <= def.maxLength);
+          if (def.required) assert.notEqual(value.trim(), '');
+        } else if (def.type === 'href') {
+          assert.ok(value === null || typeof value === 'string');
+        } else if (def.type === 'asset') {
+          assert.ok(theme.assets.includes(value), `${theme.id}.${entry.id}.${name} asset`);
+        } else if (def.type === 'list') {
+          assert.ok(Array.isArray(value));
+        }
       }
     }
+    assert.ok(theme.assets.length >= 3);
+    assert.ok(Array.isArray(theme.swatch) && theme.swatch.length >= 2);
   }
-  for (const group of Object.values(template.layoutGroups)) {
-    assert.ok(group.blockIds.every(id => template.blockOrder.includes(id)));
+  assert.ok(template.blocks['hero-split'].layout);
+  assert.equal(template.blocks['hero-split'].heading, 1);
+  assert.equal(template.blocks['hero-cover'].heading, 1);
+  assert.deepEqual(template.blocks['work-grid'].layout.desktopColumns, [2, 3]);
+  for (const [kind, block] of Object.entries(template.blocks)) {
+    assert.equal(Object.keys(block).includes('fields'), true, `${kind} fields`);
+    for (const [name, field] of Object.entries(block.fields)) {
+      if (field.type === 'list') {
+        assert.ok(field.itemFields.id && field.itemFields.id.type === 'id', `${kind}.${name} item id`);
+        assert.ok(Object.keys(block.blank).includes(name), `${kind}.${name} blank`);
+      }
+    }
   }
 });
 
 test('the shipped request and answer match the spec and validate together', () => {
   const spec = readFileSync(new URL('../../create-research/Create-实现规格.md', import.meta.url), 'utf8');
   const jsonBlocks = [...spec.matchAll(/```json\r?\n([\s\S]*?)\r?\n```/g)].map(([, body]) => JSON.parse(body));
-  assert.deepEqual(jsonBlocks, [exampleRequest, exampleAnswer]);
+  assert.deepEqual(
+    jsonBlocks.filter(entry => entry.schemaVersion === 'create-request/2' || entry.schemaVersion === 'create-answer/2'),
+    [exampleRequest, exampleAnswer],
+  );
   assert.deepEqual(validateCreateRequest(exampleRequest, template), { ok: true });
   assert.deepEqual(validateCreateAnswer(exampleAnswer, context()), { ok: true });
   assert.deepEqual(validateCreateAnswer({ ...exampleAnswer, ops: [] }, context()), { ok: true });
@@ -58,22 +84,32 @@ test('request authorizes selected fields independently from explicitly shared te
   assert.deepEqual(validateCreateRequest(request, template), { ok: true });
   assert.deepEqual(validateCreateAnswer(exampleAnswer, context(request)), { ok: true });
   rejects(validateCreateRequest({ ...request, currentText }, template), 'request.currentText.summary');
-  rejects(validateCreateRequest({ ...request, currentText: { primaryLabel: '' } }, template), 'request.currentText.primaryLabel');
-  rejects(validateCreateRequest({ ...request, currentText: { primaryLabel: '字'.repeat(33) } }, template), 'request.currentText.primaryLabel');
+  assert.deepEqual(validateCreateRequest({ ...request, currentText: { primaryLabel: '' } }, template), { ok: true });
+  rejects(validateCreateRequest({ ...request, currentText: { primaryLabel: '字'.repeat(25) } }, template), 'request.currentText.primaryLabel');
 
   for (const field of ['primaryTarget', 'items', 'constructor']) {
     rejects(validateCreateRequest({ ...request, fields: [field] }, template), 'request.fields[0]');
   }
   rejects(validateCreateRequest({ ...request, fields: ['primaryLabel', 'primaryLabel'] }, template), 'request.fields[1]');
   rejects(validateCreateRequest({ ...request, fields: [] }, template), 'request.fields');
-  const media = { ...request, blockId: 'hero-media', fields: ['alt'] };
-  rejects(validateCreateRequest(media, template), 'request.fields[0]');
+  const cover = { ...request, blockKind: 'hero-cover', fields: ['title'] };
+  assert.deepEqual(validateCreateRequest({ ...cover, layout: null }, template), { ok: true });
 });
 
 test('requests reject unsupported identities, invalid question, and extra metadata', () => {
   const invalidFields = {
-    schemaVersion: '0.1', id: 'create/123', documentId: '', templateVersion: 2, templateId: 'reading-page',
-    blockId: 'constructor', baseRevision: -1, widthPx: 1.5, question: ' \n ', selection: {},
+    schemaVersion: 'create-request/1',
+    id: 'create/123',
+    documentId: '',
+    templateVersion: 1,
+    templateId: 'reading-page',
+    themeId: 'neon',
+    blockKind: 'constructor',
+    blockId: 'bad id!',
+    baseRevision: -1,
+    widthPx: 1.5,
+    question: ' \n ',
+    selection: {},
   };
   for (const [key, value] of Object.entries(invalidFields)) {
     rejects(validateCreateRequest({ ...exampleRequest, [key]: value }, template), `request.${key}`);
@@ -84,19 +120,27 @@ test('requests reject unsupported identities, invalid question, and extra metada
 });
 
 test('request layout represents the active split, grid, or ungrouped block', () => {
-  const phone = { ...exampleRequest, widthPx: 767, layout: { group: 'hero-split', columns: 1 } };
+  const phone = { ...exampleRequest, widthPx: 767, layout: { type: 'split', columns: 1 } };
   assert.deepEqual(validateCreateRequest(phone, template), { ok: true });
   rejects(validateCreateRequest({ ...phone, layout: exampleRequest.layout }, template), 'request.layout.columns');
-  rejects(validateCreateRequest({ ...phone, layout: { ...phone.layout, ratios: [0.6, 0.4] } }, template), 'request.layout.ratios');
+  rejects(validateCreateRequest({ ...phone, layout: { ...phone.layout, ratio: 0.6 } }, template), 'request.layout.ratio');
 
   const { currentText, ...request } = exampleRequest;
-  const grid = { ...request, blockId: 'featured-work', widthPx: 1024, fields: ['title'], layout: { group: 'work-grid', columns: 3 } };
+  const grid = {
+    ...request,
+    blockId: 'work',
+    blockKind: 'work-grid',
+    widthPx: 1024,
+    fields: ['intro'],
+    layout: { type: 'grid', columns: 3 },
+  };
   assert.deepEqual(validateCreateRequest(grid, template), { ok: true });
-  assert.deepEqual(validateCreateRequest({ ...grid, layout: { ...grid.layout, columns: 2 } }, template), { ok: true });
+  assert.deepEqual(validateCreateRequest({ ...grid, layout: { type: 'grid', columns: 2 } }, template), { ok: true });
   rejects(validateCreateRequest({ ...grid, widthPx: 1023 }, template), 'request.layout.columns');
-  rejects(validateCreateRequest({ ...grid, layout: exampleRequest.layout }, template), 'request.layout.group');
+  rejects(validateCreateRequest({ ...grid, layout: { type: 'split', columns: 3 } }, template), 'request.layout.type');
+  rejects(validateCreateRequest({ ...grid, layout: exampleRequest.layout }, template), 'request.layout.type');
 
-  const ungrouped = { ...request, blockId: 'now', fields: ['title'], layout: null };
+  const ungrouped = { ...request, blockId: 'now', blockKind: 'now', fields: ['title', 'intro'].slice(0, 1), layout: null };
   assert.deepEqual(validateCreateRequest(ungrouped, template), { ok: true });
   rejects(validateCreateRequest({ ...ungrouped, layout: exampleRequest.layout }, template), 'request.layout');
 });
@@ -105,7 +149,14 @@ test('answers must match the latest pending request and the current selection an
   for (const [key, value] of Object.entries({ requestId: 'create-another', documentId: 'new-doc', blockId: 'now', baseRevision: 8 })) {
     rejects(validateCreateAnswer({ ...exampleAnswer, [key]: value }, context()), `answer.${key}`);
   }
-  for (const [key, value] of Object.entries({ templateId: 'reading-page', templateVersion: 2, documentId: 'new-doc', blockId: 'now', revision: 4 })) {
+  for (const [key, value] of Object.entries({
+    templateId: 'reading-page',
+    templateVersion: 1,
+    documentId: 'new-doc',
+    blockId: 'now',
+    blockKind: 'hero-cover',
+    revision: 4,
+  })) {
     const state = context();
     state.current[key] = value;
     rejects(validateCreateAnswer(exampleAnswer, state), `current.${key}`);
@@ -121,18 +172,18 @@ test('answers reject extras, unauthorized operations, duplicate targets, and inv
   rejects(validateCreateAnswer({ ...exampleAnswer, ops: null }, context()), 'answer.ops');
   rejects(validateCreateAnswer({ ...exampleAnswer, ops: [op, op] }, context()), 'answer.ops[1].field');
   for (const [operation, path] of [
-    [{ ...op, blockId: 'hero-media' }, 'blockId'],
+    [{ ...op, blockId: 'hero' }, 'blockId'],
     [{ ...op, op: 'append' }, 'op'],
     [{ ...op, field: 'primaryTarget' }, 'field'],
     [{ ...op, field: 'layout.ratios.hero-split' }, 'field'],
     [{ ...op, value: { html: 'hello' } }, 'value'],
-    [{ ...op, value: ' \n ' }, 'value'],
-    [{ ...op, value: '字'.repeat(33) }, 'value'],
+    [{ ...op, value: '字'.repeat(25) }, 'value'],
   ]) {
     rejects(validateCreateAnswer({ ...exampleAnswer, ops: [operation] }, context()), `answer.ops[0].${path}`);
   }
   const { currentText, ...request } = exampleRequest;
-  request.fields = ['summary'];
+  request.fields = ['title', 'summary'];
   rejects(validateCreateAnswer(exampleAnswer, context(request)), 'answer.ops[0].field');
   assert.deepEqual(validateCreateAnswer({ ...exampleAnswer, ops: [{ ...op, field: 'summary', value: '' }] }, context(request)), { ok: true });
+  rejects(validateCreateAnswer({ ...exampleAnswer, ops: [{ ...op, field: 'title', value: '   ' }] }, context(request)), 'answer.ops[0].value');
 });

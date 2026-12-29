@@ -1,82 +1,93 @@
-# Create 首版实现规格
+# Create 实现规格（v2）
 
-基线 `3d618a2`。本文拆解首个可试用原型，模板的原创示例和设计意图来自[个人主页](个人主页模板.md)及[阅读页](阅读页模板.md)。首版验收路径是选模板、选区块、编辑和调比例、预览、应用 Agent 建议、撤销、导出可用网页。
+基线 `54bc9e1` 之后的重构。首版固定为「页头 → 首屏文案 → 首屏媒体 → 作品 → 近况 → 页脚」；v2 改为**三套强风格 + 可增删的区块库 + 空白骨架起点**，模板不再是填好文案的示例页。
 
 ## 1. 入口与用户流程
 
-1. 从扩展 `options.html` 的「Create 模板工作台」进入独立扩展页 `extension/create/index.html`。已有网页上的工具栏按钮继续开启 Live 点选。从普通扩展页进入 Create，无需预先打开任何网站。
-2. 模板选择页提供「个人主页」和「阅读页」，各展示一张缩略预览与用途。选择后创建草稿，有草稿时直接恢复。另提供「从示例重置」，用户确认后才替换草稿。
-3. 编辑器按「画布 + 区块面板」组织。画布顶部提供线框 / 示例、桌面 / 平板 / 手机和撤销 / 重做。线框用文字标注设计术语，示例用原创文字与本地示意图，两种视图共用同一文档和选区。点击画布或通过可聚焦的区块列表选中区块，面板显示术语、与此区块有关的一条建议、内容编辑器以及「请 Agent 建议」。窄窗口下面板排在画布后，键盘可以直接从区块列表进入编辑。
-4. 用户可直接编辑白名单字段，使用所选布局组的分隔控件调整比例，或调整作品网格密度。允许在作品列表和正文小节列表内新增、删除和上移 / 下移条目。顶层区块顺序、页面语义和必需区块由模板固定。这样能体验内容生长和邻近区块重排，同时保持导出后的阅读顺序稳定。
-5. 「预览网页」显示没有编辑选框的成品，点击链接按成品语义工作。编辑态的画布负责选区，链接不会带离工作台。导出默认生成独立 HTML，另可保存含编辑数据的 JSON 草稿备份。
+1. 从 `options.html` 的「Create 模板工作台」进入 `extension/create/index.html`。
+2. 模板选择页展示三张个人主页模板卡：**纸面志（paper）**、**暖冬电影（warm）**、**编辑杂志（editorial）**，每张用该风格的完整示例实时渲染缩略预览。阅读页继续占位，下一轮接入。
+3. 点「开始编辑」进入工作台。首次进入是**空白骨架**：按该风格排好页头、首屏、作品等空白区块，字段为空，画布显示该主题下的占位结构、术语标签与主题画面；不填任何示例文案。
+4. 编辑器三栏：左侧「页面结构」（当前区块列表，选中 / 上移 / 下移 / 删除）+「添加元素」（按结构、首屏、内容、媒体、联系分组的区块库）；中间画布；右侧区块面板（内容字段、布局、请 Agent 建议）。
+5. 工具栏：模板切换、宽度（1440 / 768 / 390 / 自定义）、撤销 / 重做、「填入示例」、「重置空白」、预览、导出 HTML、导出草稿、导入草稿。窄窗口下左侧栏收为「元素与结构」抽屉。
+6. 草稿按模板+风格分别存本机；切换页面重开可恢复。空白骨架、填入示例、重置空白、应用 Agent 建议都是可撤销操作。
 
-## 2. 模板数据和草稿
+## 2. 模板数据（v2）
 
-实现建议按现有扩展的原生 HTML / CSS / JavaScript 组织，置于 `extension/create/`。静态模板目录和渲染共用一套定义。显示的中文名称、英文术语和编辑建议属于模板定义，可按已有 `termId` 查词，查不到时用模板自带的简短标签。用户的本地术语存储与 Create 草稿分别读写。
+`create/templates/personal-home.json`（构建时复制到 `extension/create/shared/`）：
 
-| 数据 | 必需字段及约束 |
+| 字段 | 含义 |
 | --- | --- |
-| `TemplateDefinition` | `id`、`version`、`label`、`summary`、`blockOrder`、`blocks`（以稳定 `blockId` 为键）、`layoutGroups`、`defaultConfig`。每个区块定义包含种类、显示术语、提示、字段定义和默认内容。列宽上下限、断点、固定标题层级由模板定义。 |
-| `CreateDocument` | `schemaVersion: "create/1"`、`documentId`（创建或重置时生成）、`templateId`、`templateVersion`、`revision`、`blocks`（`blockId → { fields }`）、`layout`。`layout` 仅存当前模板布局组的首列比例，个人主页另存桌面作品列数 `2` / `3`。首次创建时 `revision: 0`。 |
-| `EditorState` | `selectedBlockId`、`viewMode`（`wireframe` / `example`）、`previewWidthPx`、内存撤销 / 重做栈，以及可选待应用建议。视图状态不进入导出文档或 Agent 变更。 |
+| `id` / `version` / `label` / `summary` | 模板身份；v2 为 `version: 2` |
+| `themes[]` | `id`、`label`、`labelEn`、`tagline`、`summary`、`swatch`、`assets`（该主题可用画面）、`skeleton`（空白骨架的区块实例 `{id, kind}`）、`layout`（骨架区块的初始比例/列数）、`sample`（`blockId → 字段值` 的完整示例） |
+| `blocks{}` | 区块库，键是 `kind`。每个区块：`label`、`labelEn`、`group`、`hint`、`anchor`、`heading`（1 表示主标题块）、`fields`、`layout`（可选 split / grid 配置）、`blank`（空白初始值） |
+| `defaultConfig` | `page`（内容最大宽 1120，左右留白 16/24）、`previewWidths`、`blockGroups` |
 
-模板顶层区块和可编辑字段如下。文档标题由唯一页面 H1 派生。导航、目录和按钮目标使用稳定 ID 或链接值，标题或文案修改后可以立即刷新显示。
+区块库（10 种）：`masthead`、`hero-split`、`hero-cover`、`work-grid`、`about`、`now`、`quote`、`links`、`image`、`footer`。
 
-| 模板 | 区块顺序与首版字段 |
-| --- | --- |
-| `personal-home` | `masthead`（`brand`、`links`） → `hero-copy`（`eyebrow`、`title`、`summary`、`primaryLabel`、`primaryTarget`） → `hero-media`（`assetId`、`alt`、`caption`） → `featured-work`（`title`、`items`） → `now`（`title`、`items`） → `footer`（`links`）。`hero-copy.primaryTarget` 初始为 `#featured-work`。 |
-| `reading-page` | `masthead`（`brand`、`links`） → `article-intro`（`category`、`title`、`summary`、`meta`） → `toc`（`title`） → `body`（`sections`） → `sources`（`title`、`links`） → `next-reading`（`title`、`link`）。`toc` 从 `body.sections` 派生，不存第二份目录列表。 |
+- 文本字段 `{type:"text", label, required, maxLength, agentEditable?, multiline?}`；列表 `{type:"list", label, blankItems, minItems?, maxItems?, itemFields}`，列表项有 `id`（`type:"id"`）与文本 / 链接 / 画面子字段；`href` 字段 `nullable: true`；`asset` 字段选项来自当前主题的 `assets`。
+- 空白骨架在实例化时按 `blankItems` 生成空白列表项，并为 `asset` 填上主题默认画面。示例内容只存在 `themes[].sample`，由「填入示例」写入当前文档。
+- 三套风格共用同一套区块语义与布局约束，视觉由 `extension/create/src/theme-css.js` 的三份主题 CSS、`src/art.js` 的 9 个 SVG 画面和 `create/assets/fonts/` 的本地字体（OFL，构建时转 data URI）实现。字体随导出 HTML 内嵌，可离线打开。
 
-- 链接值为 `{ label, href }`，`href` 限定为当前文档存在的 `#id` 或无凭据的 `https:` URL。示例里没有真正目的地的链接用 `href: null` 显示为普通文字，不能作为主行动导出。作品项为 `{ id, title, summary, href }`，近况项为 `{ id, text }`，正文小节为 `{ id, title, paragraphs }`。`paragraphs` 是纯文字数组。新增条目由编辑器生成稳定 ID，撤销恢复原 ID。正文小节的锚点采用 `section-` 前缀加小节 ID。删除小节后目录随之更新，其他区块若直接引用被删锚点，编辑器先提示受影响的链接，请用户修好再导出。
-- 文档的 `blocks` 必须与所选版本的模板区块集合一致，字段须符合模板定义。持久化用独立键 `dtlCreateDraftsV1`，每模板一份草稿。文档写入采用单写者，第二个 Create 页提示聚焦已打开的工作台。加载时发现无法识别的版本或坏记录，保留数据并提示导出原件或重置。
-- 一次提交的字段编辑、一次拖动结束、一次列表操作、一次应用 Agent 建议各产生一个可撤销历史项。撤销和重做本身也增加 `revision`，避免延迟回包碰巧匹配旧版本。拖到一半按 Esc 恢复原值且不写历史。草稿保存已提交版本，历史在当前编辑会话内有效。提示本地保存失败并保留当前编辑内容以便导出。
-
-## 3. 区块尺寸和响应式布局
-
-宽度以**预览画布**为准，预设桌面 `1440px`、平板 `768px`、手机 `390px`，并允许指定像素宽度以检查 `320px` 和各断点。编辑器侧栏及视图缩放不会改变页面的断点计算。高度随内容自然增长，修改首屏长文案时下方区块自然下移。预览和导出遵循同一组布局规则。
-
-| 布局组 | 断点和初始比例 | 约束和联动 |
-| --- | --- | --- |
-| `hero-split` | `≥768px` 并列，首列 60%，列距 `32px`。更窄时简介在媒体前。容器最大 `1120px`，两侧各 `16px` / `24px`（以 `768px` 切换）。 | 首列比例允许 `52%–68%`，简介 `≥360px`，媒体 `≥240px`。拉动分隔线时两列同时改变，变为堆叠时隐藏手柄，回到宽版恢复首选比例。 |
-| 作品网格 | `<768px` 一列，`768–1023px` 两列，`≥1024px` 默认三列，可切换为两列。 | 调整列数后卡片就地重排，项目顺序保持，换行增长的内容推动后续区块。 |
-| `reading-split` | `≥1024px` 并列，目录首列 25%，列距 `32px`。更窄时目录在正文前，使用可展开目录。容器最大 `1088px`，两侧各 `16px` / `24px` / `32px`（以 `768px`、`1024px` 切换）。 | 首列比例允许 `20%–32%`，目录 `180–280px`，正文 `≥440px`。调整目录时正文轨道补偿。正文内层行长单独约束。首版目录留在文档流里。 |
-
-渲染时用 `W = 容器内容宽 − 列距`，首列下限取 `比例下限 × W` 和左列最小值的较大者，上限取 `比例上限 × W`、`W − 右列最小值` 和左列最大值（若有）的较小者。将 `首选比例 × W` 约束在这个区间，右列取剩余宽度。若下限大于上限则临时堆叠。仅在用户调整时保存新的比例，自动断点和像素裁切不会改写首选比例。分隔控件支持拖动、左右方向键（每次两个百分点）和可点击的增减 / 重置按钮，显示当前尺寸与可调边界。
-
-## 4. 带着当前区块问 Agent
-
-首版沿用用户熟悉的复制请求、粘贴 JSON、预览与确认流程。Live 的[字段契约](../02-共享字段契约-v0.1.md)和[桥接口](../07-Codex-v0.2-Agent桥接草案.md)继续服务于真实网页选区。Create 文档对象和 `replaceField` 建议使用各自的格式，后续实时接入时可作为独立能力协商，等首版试用再定传输接口。
-
-1. 面板把用户的问题、选中区块、当前布局约束和将发送的数据列在请求预览里。「附上此区块已填内容」默认关闭，打开后由用户逐项勾选可分享的文字字段，再展示确切 JSON。问题由用户主动填写并包含于预览。页面浏览数据、相邻区块内容、图片和词条库均不进入请求。
-2. `create-request/1` 中的 `id` 每次发送重新生成。`fields` 是可改字段名，`currentText` 是显式授权后选出的部分字段值，省略表示未授权。`widthPx`、`layout.group` 和 `layout.columns` 区分实际可见布局，布局组之外 `layout` 为 `null`。可改字段限区块直属的文字字段，例如 `title`、`summary`、`primaryLabel`，继承模板字段的必填和长度约束。
-3. `create-answer/1` 回显 `requestId`、`documentId`、`blockId`、`baseRevision`，给出简短 `summary` 以及 `ops`。首版 `ops` 只接受 `replaceField`，目标须是本次 `fields` 白名单内的纯文字字段。禁止重复目标和额外数据。链接、图片、布局、列表新增/重排和标题级别由画布控件编辑。JSON 只作数据解析，在内存副本验证并预览原值 / 新值及受到重排的区块，然后等待「应用」或「忽略」。
-4. 导入和应用时都核对最新的待处理请求与当前文档、区块、`revision`。重新生成请求、换区块或修改文档后，旧建议失效。验证失败时保留草稿并指出原因。整份建议一次提交、一次撤销。可在离线情况下手动完成模板编辑、预览和导出。
-
-一条个人主页请求示例。`fields` 是该区块首版允许 Agent 改写的全部四个文字字段，`currentText` 只选入用户授权分享的两项。
+## 3. 文档与校验
 
 ```json
 {
-  "schemaVersion": "create-request/1",
+  "schemaVersion": "create/2",
+  "documentId": "doc-...",
+  "templateId": "personal-home",
+  "templateVersion": 2,
+  "themeId": "paper",
+  "revision": 0,
+  "blocks": [{ "id": "hero", "kind": "hero-split", "fields": {} }],
+  "layout": { "hero": { "ratio": 0.56 }, "work": { "columns": 3 } }
+}
+```
+
+- 文档的 `blocks` 是**有序数组**，每个区块 `{ id, kind, fields }`；`id` 唯一且作为导出锚点。区块增删、排序由工作台管理；`hero-split` / `hero-cover` 是 `heading: 1`，完整页面要求恰好一个主标题块。
+- `layout` 以区块 `id` 为键：分栏区块 `{ ratio }`，网格区块 `{ columns }`，仅这些区块允许出现。分栏约束：可分配宽 `W = min(视口 − 2×留白, 1120) − 32`，比例 `0.46–0.64`，左列 `≥320px`，右列 `≥240px`，`<768px` 堆叠。作品网格：`<768` 1 列、`768–1023` 2 列、`≥1024` 按 `columns`（2/3）。
+- 链接目标接受：本页已存在区块的 `#id`、无凭据的 `https://` URL、`mailto:`，或**直接填邮箱地址**（例如 `hello@example.com`）。直接填邮箱在渲染与导出时自动生成 `mailto:` 链接。`http://`、`javascript:`、带用户名密码的 URL 和无效邮箱均拒绝。
+- 草稿存储键 `dtlCreateDocsV2`，按 `templateId:themeId` 保存。结构校验允许必填字段为空、列表为空（用于空白骨架与编辑中草稿）；预览 / 导出前另做完整度校验（必填文本、列表最少条目、链接有效、恰好一个主标题块）。旧 `dtlCreateDraftsV1` 不迁移。
+- 单写者锁继续使用 BroadcastChannel；第二个 Create 页显示遮罩，关闭原页后可重试。
+
+## 4. 带着当前区块问 Agent
+
+实时桥不在本轮范围；继续使用手动复制请求 / 粘贴答案。
+
+1. 面板列出可改写字段（`type:"text"` 且 `agentEditable:true`）。「附上此区块已填内容」默认关闭，打开后逐项勾选；`currentText` 可包含空字符串（空白区块），但仅限本次 `fields`。
+2. 请求 `create-request/2`：`schemaVersion`、`id`、`documentId`、`templateId`、`templateVersion`、`themeId`、`blockId`、`blockKind`、`baseRevision`、`widthPx`、`layout`（`null` 或 `{ type:"split"|"grid", columns }`）、`question`、`fields`、可选 `currentText`。
+3. 答复 `create-answer/2`：回显 `requestId`、`documentId`、`blockId`、`baseRevision`，带 `summary` 和 `ops`。`ops` 仅接受 `{ op:"replaceField", field, value }`，目标须在请求 `fields` 内且不重复；必填文本拒绝纯空白，可选文本允许空字符串，长度取模板定义。
+4. 导入时与点击「应用」前都按当前文档/选区/`revision` 再校验；预览在内存副本上渲染，直接导出仍用已提交文档。应用后一次撤销；换区块、改内容、改宽度、撤销/重做、重新生成请求都会使旧请求/建议失效。
+
+请求样例（纸面志 · 首屏）：
+
+```json
+{
+  "schemaVersion": "create-request/2",
   "id": "create-54a5",
   "documentId": "doc-weekend-01",
   "templateId": "personal-home",
-  "templateVersion": 1,
-  "blockId": "hero-copy",
+  "templateVersion": 2,
+  "themeId": "paper",
+  "blockId": "hero",
+  "blockKind": "hero-split",
   "baseRevision": 3,
   "widthPx": 768,
-  "layout": { "group": "hero-split", "columns": 2 },
+  "layout": { "type": "split", "columns": 2 },
   "question": "让第一次来的访客更快明白可以去哪里看作品。",
-  "fields": ["eyebrow", "title", "summary", "primaryLabel"],
-  "currentText": { "summary": "我记录街角、夜路和偶遇的声音。", "primaryLabel": "查看作品" }
+  "fields": ["note", "title", "summary", "primaryLabel", "caption"],
+  "currentText": {
+    "summary": "我是一名独立网站创作者，喜欢在散步时记下走过的路线和街角的声音。",
+    "primaryLabel": "查看作品"
+  }
 }
 ```
 
 ```json
 {
-  "schemaVersion": "create-answer/1",
+  "schemaVersion": "create-answer/2",
   "requestId": "create-54a5",
   "documentId": "doc-weekend-01",
-  "blockId": "hero-copy",
+  "blockId": "hero",
   "baseRevision": 3,
   "summary": "把主行动具体成作品合集，保留原来的跳转目标。",
   "ops": [
@@ -87,23 +98,23 @@
 
 ## 5. 预览与导出
 
-- 从同一份已提交且已验证的 `CreateDocument` 渲染预览和生成 HTML。导出用 `doctype`、`lang`、页面标题、viewport、语义标题、锚点和内联样式。窄屏目录可用原生 `details` / `summary` 实现。装饰媒体空 `alt`，承载内容的媒体需要描述。首版用随模板自带且允许分发的素材嵌入 HTML。外链按用户明确填写的目标导出。
-- 用转义或安全的 DOM API 渲染文字，URL 按固定白名单校验。HTML 成品允许离线打开，不依赖扩展或 Agent，不包含脚本、编辑器按钮、请求和未应用的候选建议。用户点击「导出 HTML」才下载，扩展内预览与编辑画布各自独立。
-- 「导出草稿」下载 `CreateDocument` JSON。可从模板选择页「导入草稿」。校验 schema、模板版本、区块、字段、ID、链接目标和布局约束，再展示模板与内容摘要，请用户确认后替换该模板的已存草稿。导入成功生成新的 `documentId`，显示新会话。
+- 预览与导出使用同一文档和 `renderDocumentHtml(doc, template, {mode:'export'})`：不包含 `<script>`、编辑选框、占位符或未应用建议；保留语义标题、锚点、键盘可聚焦链接与响应式布局；外链带 `target="_blank" rel="noreferrer"`。
+- 导出 HTML 内嵌当前主题字体（base64 woff2）和 CSS，可离线打开；图片为内联 SVG（`aria-label` 取 alt，空 alt 视为装饰并对辅助技术隐藏）。
+- 导出草稿下载 `create/2` JSON；导入时校验 schema、主题、区块、字段、链接、布局，再确认替换该风格草稿并生成新 `documentId`。
 
-## 6. 实现顺序和验收
+## 6. 三套风格
 
-| 顺序 | 可独立验证的交付 |
-| --- | --- |
-| 1. 工作台与个人主页 | 新建 `extension/create/` 的入口、模板定义和语义渲染，以 `extension/options.html` 作入口。Edge 中能从模板卡片进入、在两种视图中保持同一选区、手动修改主行动和作品顺序、关页重开恢复草稿。工具栏按钮仍可对普通网页点选。 |
-| 2. 尺寸、阅读页和导出 | 复用画布、历史与导出，把目录做成正文的派生视图。下面给出的两个模板尺寸和窄屏用例通过。 |
-| 3. Agent 建议 | 首先用本文的请求 / 答案完成手动闭环，再用另一个问题向 Codex 获取答复。验证默认不带文本、字段约束、过期拒绝、确认后一次应用和撤销。浏览器 real-time 对接作为试用后的独立工作。 |
+| 主题 | 世界 | 参考 |
+| --- | --- | --- |
+| `paper` 纸面志 | 1-bit 墨纸、硬边框与硬偏移阴影、抖动纹理、像素 SVG 插画、等宽 / 像素字体、反白栏目条 | `anno-paper` |
+| `warm` 暖冬电影 | 深色夜幕、琥珀灯光与冷雾蓝、Instrument Serif 大标题、玻璃胶囊导航与按钮、满屏 SVG 夜景与慢速光晕 | `warm-even-in-winter`（离线 CSS/SVG 重现，不依赖视频） |
+| `editorial` 编辑杂志 | 冷调纸白 + 墨黑 + 群青、Bodoni Moda 高对比衬线标题、宋体正文、发丝线网格、双色半调插画 | 用户指定的编辑杂志方向 |
 
-验收用例：
+## 7. 验收与测试
 
-- 个人主页在 `1440px` 首屏两列约 `653 / 435px`，`768px` 右拖到媒体恰为 `240px` 时停止，`767px` 改为堆叠。`390px` 作品单列，长标题换行，拖窄或增字时后续区块联动。从堆叠切回恢复先前桌面比例。鼠标与键盘都能调节和重置，Esc 撤掉进行中的拖动。
-- 阅读页在 `1440px` 目录默认 `264px`、正文轨道 `792px`，目录最多 `280px`。`1024px` 目录默认 `232px`，`1023px` 目录堆叠在正文前。`320px` 页面没有横向滚动。改名、移动或删除正文小节后，目录顺序和已有锚点与正文一致。
-- 改文案、改比例、应用建议后分别撤销 / 重做。切换选区或只做一次撤销也会使旧建议失效。带错误 `requestId`、其他区块、重复字段或布局修改的 JSON 被拒绝，合法样例只改 `primaryLabel`。看得到待应用效果，直接导出仍采用已提交版本。
-- 两个模板各导出一次 HTML，断网打开并核对 DOM 阅读顺序、唯一 H1、图片和键盘链接。导出 JSON 后重开同模板并导入，对比内容和比例。测试时还应跑现有 `rules` / `bridge` / `userstore` 扩展单测和 `agent-workflow/verify.mjs`，再由 Claude 在真实 Edge 验收入口与 Live 回归。
+- `node --test create/tests/validate.test.mjs`：模板 v2 数据、样例往返、请求 / 答复边界。
+- `node tests/create.test.cjs`：共享文件同步、三主题文档、邮箱与链接、布局指标、完整度、渲染安全、全部区块 × 三主题渲染。
+- 真实 Edge E2E（临时目录脚本，未提交）：三模板打开、空白骨架、侧栏添加 / 删除 / 排序、字段编辑与撤销重做、邮箱自动 `mailto:`、本页锚点选择、分栏拖拽与键盘（768 边界 320/440、1440 几何）、作品列数、宽度切换、预览、导出 HTML（无脚本、含 mailto）、草稿导出 / 导入、持久化、单写者锁、Agent request/answer v2 完整闭环。
+- 继续跑既有 `tests/rules.test.cjs`、`tests/bridge.test.cjs`、`tests/userstore.test.cjs`、`agent-workflow/verify.mjs`、`bridge/tests/bridge.test.mjs`。
 
-Codex 交付本文及请求 / 答案例。实现开始时可以将模板数据和 `CreateRequest` / `CreateAnswer` 校验及样例交给 Codex，将扩展入口、画布与浏览器联调交给 Claude。先从个人主页走通新建、编辑、导出，让用户试用一遍，再以同一接口接入阅读页；Imitate、任意版面编辑、导入外站和发布工具后续单独评估。
+阅读页下一轮接入；Imitate 暂缓。

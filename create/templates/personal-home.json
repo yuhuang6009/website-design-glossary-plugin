@@ -1,163 +1,484 @@
 {
   "id": "personal-home",
-  "version": 1,
+  "version": 2,
   "label": "个人主页",
-  "summary": "为独立创作者整理一页入口，让访客了解作者并找到值得看的作品。",
-  "blockOrder": ["masthead", "hero-copy", "hero-media", "featured-work", "now", "footer"],
+  "summary": "选一套有明确风格的个人主页模板，从空白区块开始搭建、填入内容，并导出可独立打开的网页。",
+  "themes": [
+    {
+      "id": "paper",
+      "label": "纸面志",
+      "labelEn": "Paper Ledger",
+      "tagline": "1-bit 墨纸 · 像素字 · 硬边框与抖动纹理",
+      "summary": "像一张从打印机里吐出来的个人小报：纯白纸、纯黑墨、像素插画和硬边栏目。",
+      "swatch": ["#ffffff", "#111111"],
+      "assets": ["paper-street", "paper-window", "paper-radio"],
+      "skeleton": [
+        { "id": "masthead", "kind": "masthead" },
+        { "id": "hero", "kind": "hero-split" },
+        { "id": "work", "kind": "work-grid" },
+        { "id": "now", "kind": "now" },
+        { "id": "footer", "kind": "footer" }
+      ],
+      "layout": {
+        "hero": { "ratio": 0.56 },
+        "work": { "columns": 3 }
+      },
+      "sample": {
+        "masthead": {
+          "brand": "周末观察所",
+          "links": [
+            { "id": "nav-work", "label": "作品", "href": "#work" },
+            { "id": "nav-now", "label": "近况", "href": "#now" },
+            { "id": "nav-contact", "label": "联系", "href": "#footer" }
+          ]
+        },
+        "hero": {
+          "note": "个人索引 · VOL. 01",
+          "title": "把日常做成小网站",
+          "summary": "我是一名独立网站创作者，喜欢在散步时记下走过的路线和街角的声音。我把这些记录做成小网站，收在这里。",
+          "primaryLabel": "查看作品",
+          "primaryTarget": "#work",
+          "assetId": "paper-street",
+          "alt": "像素画：夜里亮着的路灯和一扇窗",
+          "caption": "街角路灯常亮"
+        },
+        "work": {
+          "title": "精选作品",
+          "intro": "三个还在长大的小项目，点开就能逛。",
+          "items": [
+            {
+              "id": "walk-notebook",
+              "title": "散步线路簿",
+              "summary": "从车站出发，记下几条可以走回原点的路线。",
+              "meta": "地图 · 2026",
+              "href": "https://example.com/walk",
+              "assetId": "paper-window"
+            },
+            {
+              "id": "window-sounds",
+              "title": "窗边声音标本",
+              "summary": "收集一扇窗前不同时段的声响。",
+              "meta": "声音 · 2026",
+              "href": null,
+              "assetId": "paper-radio"
+            },
+            {
+              "id": "winter-routes",
+              "title": "给冬天的路线图",
+              "summary": "标出冬天也想出门时会经过的几处暖光。",
+              "meta": "地图 · 2025",
+              "href": null,
+              "assetId": "paper-street"
+            }
+          ]
+        },
+        "now": {
+          "title": "近况",
+          "items": [
+            { "id": "now-map", "date": "12.18", "text": "正在制作线下散步地图，已经画到第三条街。" },
+            { "id": "now-routes", "date": "12.02", "text": "本月记录了五条路线，攒够一页新的索引。" }
+          ]
+        },
+        "footer": {
+          "note": "© 2026 周末观察所 · 用纸、墨和像素做成",
+          "links": [
+            { "id": "foot-mail", "label": "邮件", "href": "hello@weekend-notes.example" },
+            { "id": "foot-github", "label": "GitHub", "href": "https://github.com/" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "warm",
+      "label": "暖冬电影",
+      "labelEn": "Warm Cinema",
+      "tagline": "深色夜幕 · 衬线大标题 · 玻璃导航与暖光",
+      "summary": "把个人主页做成一部有开场镜头的冬日短片：暗色场景、琥珀灯光、玻璃胶囊和慢下来的节奏。",
+      "swatch": ["#0b0d12", "#f0b46a", "#9db7d4"],
+      "assets": ["warm-station", "warm-window", "warm-road"],
+      "skeleton": [
+        { "id": "masthead", "kind": "masthead" },
+        { "id": "hero", "kind": "hero-cover" },
+        { "id": "work", "kind": "work-grid" },
+        { "id": "about", "kind": "about" },
+        { "id": "now", "kind": "now" },
+        { "id": "footer", "kind": "footer" }
+      ],
+      "layout": {
+        "work": { "columns": 3 }
+      },
+      "sample": {
+        "masthead": {
+          "brand": "晚灯手记",
+          "links": [
+            { "id": "nav-work", "label": "作品", "href": "#work" },
+            { "id": "nav-about", "label": "关于", "href": "#about" },
+            { "id": "nav-now", "label": "近况", "href": "#now" },
+            { "id": "nav-contact", "label": "联系", "href": "#footer" }
+          ]
+        },
+        "hero": {
+          "note": "WINTER NOTES · 2026",
+          "title": "把冬天，留在一盏灯里",
+          "summary": "一个独立创作者收集夜路、车站和窗边的光，把它们做成慢一点的小网站。",
+          "primaryLabel": "看看作品",
+          "primaryTarget": "#work",
+          "assetId": "warm-station",
+          "alt": "雪夜车站与暖黄色的车窗灯",
+          "caption": "末班车还有七分钟"
+        },
+        "work": {
+          "title": "冬日作品",
+          "intro": "三件关于光、归途和等待的小东西。",
+          "items": [
+            {
+              "id": "snow-radio",
+              "title": "雪夜收音机",
+              "summary": "把末班车前的站台声剪成一段十分钟的白噪音。",
+              "meta": "声音 · 2026",
+              "href": "https://example.com/snow-radio",
+              "assetId": "warm-station"
+            },
+            {
+              "id": "amber-window",
+              "title": "琥珀色窗户",
+              "summary": "记录一栋老楼里十二扇窗在冬天的亮灯顺序。",
+              "meta": "影像 · 2026",
+              "href": null,
+              "assetId": "warm-window"
+            },
+            {
+              "id": "homeward",
+              "title": "回家路线",
+              "summary": "从地铁口到楼下，一条只经过有灯处的夜路。",
+              "meta": "地图 · 2025",
+              "href": null,
+              "assetId": "warm-road"
+            }
+          ]
+        },
+        "about": {
+          "title": "关于这间小屋",
+          "body": "我是林栖，白天做界面，晚上记下城市里发亮的小事。这里是我的冬日档案：一些还没有名字的项目、几条走熟了的路，以及偶尔写下的短句。",
+          "facts": [
+            { "id": "fact-city", "label": "坐标", "value": "杭州 · 城西" },
+            { "id": "fact-now", "label": "正在", "value": "做一本冬天的声音地图" },
+            { "id": "fact-open", "label": "开放", "value": "周末合作与散步" }
+          ]
+        },
+        "now": {
+          "title": "最近",
+          "items": [
+            { "id": "now-sound", "date": "十二月", "text": "录完了第 9 段站台环境声，开始剪第一版。" },
+            { "id": "now-photos", "date": "十一月", "text": "把旧照片重新调成暖色，攒成一组窗户。" }
+          ]
+        },
+        "footer": {
+          "note": "© 2026 晚灯手记 · 慢慢更新",
+          "links": [
+            { "id": "foot-mail", "label": "写信", "href": "hello@lamplight.example" },
+            { "id": "foot-github", "label": "GitHub", "href": "https://github.com/" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "editorial",
+      "label": "编辑杂志",
+      "labelEn": "Folio",
+      "tagline": "黑白编辑 · 衬线大标题 · 强网格与群青点缀",
+      "summary": "像一本关于一个人的独立杂志：发丝分隔线、超大衬线标题、双色插画和大面积留白的版面。",
+      "swatch": ["#f2f1ec", "#141414", "#1f2bff"],
+      "assets": ["ed-still", "ed-arch", "ed-type"],
+      "skeleton": [
+        { "id": "masthead", "kind": "masthead" },
+        { "id": "hero", "kind": "hero-split" },
+        { "id": "work", "kind": "work-grid" },
+        { "id": "quote", "kind": "quote" },
+        { "id": "now", "kind": "now" },
+        { "id": "footer", "kind": "footer" }
+      ],
+      "layout": {
+        "hero": { "ratio": 0.58 },
+        "work": { "columns": 2 }
+      },
+      "sample": {
+        "masthead": {
+          "brand": "折页 FOLIO",
+          "links": [
+            { "id": "nav-work", "label": "作品", "href": "#work" },
+            { "id": "nav-now", "label": "近况", "href": "#now" },
+            { "id": "nav-contact", "label": "联系", "href": "#footer" }
+          ]
+        },
+        "hero": {
+          "note": "第 01 期 · 2026 冬",
+          "title": "把想法做成可以翻阅的页面",
+          "summary": "一位界面设计师与写作者的个人档案：记录页面背后的结构、字体和那些被反复改过的句子。",
+          "primaryLabel": "浏览本期作品",
+          "primaryTarget": "#work",
+          "assetId": "ed-still",
+          "alt": "编辑插画：桌面上的书、杯子和折叠的纸",
+          "caption": "图 01 — 工作台，2026"
+        },
+        "work": {
+          "title": "本期目录",
+          "intro": "三件作品，按完成时间倒序排列。",
+          "items": [
+            {
+              "id": "grid-notes",
+              "title": "网格笔记",
+              "summary": "一份关于十二栏、留白和中文排版的阅读清单。",
+              "meta": "01 / 编辑 · 2026",
+              "href": "https://example.com/grid-notes",
+              "assetId": "ed-arch"
+            },
+            {
+              "id": "small-press",
+              "title": "小出版社网站",
+              "summary": "为一家独立出版社重做目录和文章页。",
+              "meta": "02 / 界面 · 2026",
+              "href": null,
+              "assetId": "ed-still"
+            },
+            {
+              "id": "type-diary",
+              "title": "字体日记",
+              "summary": "每天拍下一处街头的字，连续三十天。",
+              "meta": "03 / 档案 · 2025",
+              "href": null,
+              "assetId": "ed-type"
+            }
+          ]
+        },
+        "quote": {
+          "text": "版面的秩序不是把东西摆整齐，而是让每一句话都站到该站的位置。",
+          "source": "— 工作笔记，2026"
+        },
+        "now": {
+          "title": "近况",
+          "items": [
+            { "id": "now-booklet", "date": "2026.12", "text": "整理完新一期的作品目录，准备印一版小册子。" },
+            { "id": "now-read", "date": "2026.11", "text": "在重读《西文书法的秩序》，记了两页笔记。" }
+          ]
+        },
+        "footer": {
+          "note": "© 2026 折页 FOLIO · 独立编辑与设计",
+          "links": [
+            { "id": "foot-mail", "label": "邮件", "href": "hello@folio.example" },
+            { "id": "foot-github", "label": "GitHub", "href": "https://github.com/" }
+          ]
+        }
+      }
+    }
+  ],
   "blocks": {
     "masthead": {
       "kind": "masthead",
       "label": "页头 · 字标 · 导航",
       "labelEn": "Masthead · Wordmark · Navigation",
+      "group": "structure",
       "hint": "优先保留访客最可能寻找的三条路径。",
       "fields": {
         "brand": { "type": "text", "label": "字标", "required": true, "maxLength": 40, "agentEditable": true },
         "links": {
-          "type": "list", "label": "导航链接",
+          "type": "list", "label": "导航链接", "blankItems": 3, "maxItems": 5,
           "itemFields": {
-            "label": { "type": "text", "label": "链接文字", "required": true, "maxLength": 40 },
+            "id": { "type": "id" },
+            "label": { "type": "text", "label": "链接文字", "required": true, "maxLength": 24 },
             "href": { "type": "href", "label": "链接目标", "nullable": true }
           }
         }
       },
-      "defaults": {
-        "brand": "周末观察所",
-        "links": [
-          { "label": "作品", "href": "#featured-work" },
-          { "label": "近况", "href": "#now" },
-          { "label": "联系", "href": "#footer" }
-        ]
-      }
+      "blank": { "brand": "", "links": [] }
     },
-    "hero-copy": {
-      "kind": "hero-copy",
-      "label": "首屏 · 眉题 · 主标题 · 简介 · 主行动",
-      "labelEn": "Hero · Eyebrow · Heading · Intro · Primary CTA",
-      "hint": "如果希望访客先看作品，把主行动指向作品区，简介交代作者和创作方向。",
-      "headingLevel": 1,
+    "hero-split": {
+      "kind": "hero-split",
+      "label": "首屏 · 图文分栏",
+      "labelEn": "Hero · Split",
+      "group": "hero",
+      "anchor": true,
+      "heading": 1,
+      "hint": "左侧交给主标题和简介，右侧留给一张能定调的画面；拖动中线可改列宽。",
       "fields": {
-        "eyebrow": { "type": "text", "label": "眉题", "required": false, "maxLength": 32, "agentEditable": true },
-        "title": { "type": "text", "label": "主标题", "required": true, "maxLength": 80, "agentEditable": true },
-        "summary": { "type": "text", "label": "简介", "required": false, "maxLength": 240, "agentEditable": true },
-        "primaryLabel": { "type": "text", "label": "主行动文字", "required": true, "maxLength": 32, "agentEditable": true },
-        "primaryTarget": { "type": "href", "label": "主行动目标", "nullable": false }
-      },
-      "defaults": {
-        "eyebrow": "个人索引",
-        "title": "把日常做成小网站",
-        "summary": "我记录街角、夜路和偶遇的声音。",
-        "primaryLabel": "查看作品",
-        "primaryTarget": "#featured-work"
-      }
-    },
-    "hero-media": {
-      "kind": "hero-media",
-      "label": "首屏 · 媒体位 · 图注",
-      "labelEn": "Hero media · Caption",
-      "hint": "让画面补足文字中的场景。装饰图可以保留空的替代文本。",
-      "fields": {
-        "assetId": { "type": "asset", "label": "媒体", "options": ["streetlight"] },
+        "note": { "type": "text", "label": "题注 / 期号", "required": false, "maxLength": 40, "agentEditable": true },
+        "title": { "type": "text", "label": "主标题", "required": true, "maxLength": 64, "agentEditable": true },
+        "summary": { "type": "text", "label": "简介", "required": false, "maxLength": 240, "agentEditable": true, "multiline": true },
+        "primaryLabel": { "type": "text", "label": "主行动文字", "required": false, "maxLength": 24, "agentEditable": true },
+        "primaryTarget": { "type": "href", "label": "主行动目标", "nullable": true },
+        "assetId": { "type": "asset", "label": "画面" },
         "alt": { "type": "text", "label": "替代文本", "required": false, "maxLength": 160 },
         "caption": { "type": "text", "label": "图注", "required": false, "maxLength": 100, "agentEditable": true }
       },
-      "defaults": {
-        "assetId": "streetlight",
-        "alt": "",
-        "caption": "晚班车还没来"
-      }
+      "layout": {
+        "type": "split", "minWidthPx": 768, "gapPx": 32,
+        "minFirstRatio": 0.46, "maxFirstRatio": 0.64,
+        "minFirstWidthPx": 320, "minSecondWidthPx": 240, "defaultRatio": 0.56
+      },
+      "blank": { "note": "", "title": "", "summary": "", "primaryLabel": "", "primaryTarget": null, "assetId": "", "alt": "", "caption": "" }
     },
-    "featured-work": {
+    "hero-cover": {
+      "kind": "hero-cover",
+      "label": "首屏 · 满屏封面",
+      "labelEn": "Hero · Cover",
+      "group": "hero",
+      "anchor": true,
+      "heading": 1,
+      "hint": "整屏画面压底，标题与简介浮在上层；适合一张强画面作为开场。",
+      "fields": {
+        "note": { "type": "text", "label": "题注 / 期号", "required": false, "maxLength": 40, "agentEditable": true },
+        "title": { "type": "text", "label": "主标题", "required": true, "maxLength": 64, "agentEditable": true },
+        "summary": { "type": "text", "label": "简介", "required": false, "maxLength": 240, "agentEditable": true, "multiline": true },
+        "primaryLabel": { "type": "text", "label": "主行动文字", "required": false, "maxLength": 24, "agentEditable": true },
+        "primaryTarget": { "type": "href", "label": "主行动目标", "nullable": true },
+        "assetId": { "type": "asset", "label": "画面" },
+        "alt": { "type": "text", "label": "替代文本", "required": false, "maxLength": 160 },
+        "caption": { "type": "text", "label": "图注", "required": false, "maxLength": 100, "agentEditable": true }
+      },
+      "blank": { "note": "", "title": "", "summary": "", "primaryLabel": "", "primaryTarget": null, "assetId": "", "alt": "", "caption": "" }
+    },
+    "work-grid": {
       "kind": "work-grid",
-      "label": "作品区 · 项目网格 · 项目卡片",
-      "labelEn": "Featured work · Project grid · Project card",
-      "hint": "每个作品用一句话交代访客会看到什么。有实际地址时，把链接直接指向作品。",
-      "headingLevel": 2,
+      "label": "作品网格 · 项目卡片",
+      "labelEn": "Featured work · Project grid",
+      "group": "content",
+      "anchor": true,
+      "hint": "每个作品用一句话交代访客会看到什么；可以换图、改列数、调整顺序。",
       "fields": {
         "title": { "type": "text", "label": "区块标题", "required": true, "maxLength": 60, "agentEditable": true },
+        "intro": { "type": "text", "label": "区块导语", "required": false, "maxLength": 160, "agentEditable": true },
         "items": {
-          "type": "list", "label": "作品",
+          "type": "list", "label": "作品", "blankItems": 3, "minItems": 1, "maxItems": 9,
           "itemFields": {
             "id": { "type": "id" },
-            "title": { "type": "text", "label": "作品名", "required": true, "maxLength": 80 },
-            "summary": { "type": "text", "label": "作品简介", "required": false, "maxLength": 160 },
-            "href": { "type": "href", "label": "作品地址", "nullable": true }
+            "title": { "type": "text", "label": "作品名", "required": true, "maxLength": 64 },
+            "summary": { "type": "text", "label": "作品简介", "required": false, "maxLength": 140 },
+            "meta": { "type": "text", "label": "标签 / 年份", "required": false, "maxLength": 24 },
+            "href": { "type": "href", "label": "作品地址", "nullable": true },
+            "assetId": { "type": "asset", "label": "作品画面" }
           }
         }
       },
-      "defaults": {
-        "title": "精选作品",
-        "items": [
-          { "id": "walk-notebook", "title": "散步线路簿", "summary": "从车站出发，记下几条可以走回原点的路线。", "href": null },
-          { "id": "window-sounds", "title": "窗边声音标本", "summary": "收集一扇窗前不同时段的声响。", "href": null },
-          { "id": "winter-routes", "title": "给冬天的路线图", "summary": "标出冬天也想出门时会经过的几处暖光。", "href": null }
-        ]
-      }
+      "layout": {
+        "type": "grid",
+        "breakpoints": [
+          { "minWidthPx": 0, "columns": [1] },
+          { "minWidthPx": 768, "columns": [2] },
+          { "minWidthPx": 1024, "columns": [2, 3] }
+        ],
+        "defaultColumns": 3,
+        "desktopColumns": [2, 3]
+      },
+      "blank": { "title": "", "intro": "", "items": [] }
     },
-    "now": {
-      "kind": "now-list",
-      "label": "近况 · 近况列表",
-      "labelEn": "Now section · Updates list",
-      "hint": "用容易更新的短条目记录近况。",
-      "headingLevel": 2,
+    "about": {
+      "kind": "about",
+      "label": "自述 · 关于 · 事实清单",
+      "labelEn": "About · Note · Facts",
+      "group": "content",
+      "anchor": true,
+      "hint": "把作者是谁、在做什么说清楚；短标签可以列城市、状态或合作方式。",
       "fields": {
-        "title": { "type": "text", "label": "区块标题", "required": true, "maxLength": 60, "agentEditable": true },
-        "items": {
-          "type": "list", "label": "近况",
+        "title": { "type": "text", "label": "标题", "required": true, "maxLength": 40, "agentEditable": true },
+        "body": { "type": "text", "label": "正文", "required": true, "maxLength": 600, "agentEditable": true, "multiline": true },
+        "facts": {
+          "type": "list", "label": "事实条目", "blankItems": 2, "maxItems": 5,
           "itemFields": {
             "id": { "type": "id" },
+            "label": { "type": "text", "label": "标签", "required": true, "maxLength": 16 },
+            "value": { "type": "text", "label": "内容", "required": true, "maxLength": 80 }
+          }
+        }
+      },
+      "blank": { "title": "", "body": "", "facts": [] }
+    },
+    "now": {
+      "kind": "now",
+      "label": "近况 · 更新列表",
+      "labelEn": "Now · Updates",
+      "group": "content",
+      "anchor": true,
+      "hint": "用容易更新的短条目记录近况，日期可选。",
+      "fields": {
+        "title": { "type": "text", "label": "标题", "required": true, "maxLength": 40, "agentEditable": true },
+        "items": {
+          "type": "list", "label": "近况", "blankItems": 2, "minItems": 1, "maxItems": 8,
+          "itemFields": {
+            "id": { "type": "id" },
+            "date": { "type": "text", "label": "时间（可选）", "required": false, "maxLength": 20 },
             "text": { "type": "text", "label": "近况内容", "required": true, "maxLength": 160 }
           }
         }
       },
-      "defaults": {
-        "title": "近况",
-        "items": [
-          { "id": "walking-map", "text": "正在制作线下散步地图。" },
-          { "id": "monthly-routes", "text": "本月记录了五条路线。" }
-        ]
-      }
+      "blank": { "title": "", "items": [] }
     },
-    "footer": {
-      "kind": "footer",
-      "label": "页脚 · 联系 · 外链",
-      "labelEn": "Footer · Contact · External links",
-      "hint": "让链接名称明示联系或源码入口，有真实地址后再设为链接。",
+    "quote": {
+      "kind": "quote",
+      "label": "引用 · 大字短句",
+      "labelEn": "Pull quote",
+      "group": "content",
+      "anchor": true,
+      "hint": "放一句能代表你的话，或一段给自己的注脚。",
       "fields": {
+        "text": { "type": "text", "label": "引用文字", "required": true, "maxLength": 220, "agentEditable": true, "multiline": true },
+        "source": { "type": "text", "label": "出处 / 署名", "required": false, "maxLength": 60 }
+      },
+      "blank": { "text": "", "source": "" }
+    },
+    "links": {
+      "kind": "links",
+      "label": "链接 · 联系方式",
+      "labelEn": "Links · Contact",
+      "group": "contact",
+      "anchor": true,
+      "hint": "链接目标可以直接填邮箱，不需要写 https://；也可以填 #区块 或完整 https:// 地址。",
+      "fields": {
+        "title": { "type": "text", "label": "标题", "required": true, "maxLength": 40, "agentEditable": true },
+        "intro": { "type": "text", "label": "导语", "required": false, "maxLength": 140, "agentEditable": true },
         "links": {
-          "type": "list", "label": "页脚链接",
+          "type": "list", "label": "链接", "blankItems": 2, "minItems": 1, "maxItems": 8,
           "itemFields": {
+            "id": { "type": "id" },
             "label": { "type": "text", "label": "链接文字", "required": true, "maxLength": 40 },
+            "note": { "type": "text", "label": "补充说明", "required": false, "maxLength": 50 },
             "href": { "type": "href", "label": "链接目标", "nullable": true }
           }
         }
       },
-      "defaults": {
-        "links": [
-          { "label": "邮件", "href": null },
-          { "label": "GitHub", "href": null }
-        ]
-      }
-    }
-  },
-  "layoutGroups": {
-    "hero-split": {
-      "type": "split",
-      "blockIds": ["hero-copy", "hero-media"],
-      "minWidthPx": 768,
-      "gapPx": 32,
-      "minFirstRatio": 0.52,
-      "maxFirstRatio": 0.68,
-      "minFirstWidthPx": 360,
-      "minSecondWidthPx": 240
+      "blank": { "title": "", "intro": "", "links": [] }
     },
-    "work-grid": {
-      "type": "grid",
-      "blockIds": ["featured-work"],
-      "breakpoints": [
-        { "minWidthPx": 0, "columns": [1] },
-        { "minWidthPx": 768, "columns": [2] },
-        { "minWidthPx": 1024, "columns": [2, 3] }
-      ]
+    "image": {
+      "kind": "image",
+      "label": "图片 · 画幅 · 图注",
+      "labelEn": "Image plate",
+      "group": "media",
+      "anchor": true,
+      "hint": "用一张完整画幅给页面留一口气。装饰图可以留空替代文本。",
+      "fields": {
+        "assetId": { "type": "asset", "label": "画面" },
+        "alt": { "type": "text", "label": "替代文本", "required": false, "maxLength": 160 },
+        "caption": { "type": "text", "label": "图注", "required": false, "maxLength": 100, "agentEditable": true }
+      },
+      "blank": { "assetId": "", "alt": "", "caption": "" }
+    },
+    "footer": {
+      "kind": "footer",
+      "label": "页脚 · 署名 · 链接",
+      "labelEn": "Footer · Colophon · Links",
+      "group": "structure",
+      "hint": "页脚保持轻，放署名和一到两条离开页面的路径。",
+      "fields": {
+        "note": { "type": "text", "label": "署名 / 说明", "required": false, "maxLength": 120, "agentEditable": true },
+        "links": {
+          "type": "list", "label": "页脚链接", "blankItems": 2, "maxItems": 4,
+          "itemFields": {
+            "id": { "type": "id" },
+            "label": { "type": "text", "label": "链接文字", "required": true, "maxLength": 32 },
+            "href": { "type": "href", "label": "链接目标", "nullable": true }
+          }
+        }
+      },
+      "blank": { "note": "", "links": [] }
     }
   },
   "defaultConfig": {
@@ -169,6 +490,12 @@
       ]
     },
     "previewWidths": { "desktop": 1440, "tablet": 768, "phone": 390 },
-    "layout": { "ratios": { "hero-split": 0.6 }, "desktopWorkColumns": 3 }
+    "blockGroups": [
+      { "id": "structure", "label": "结构" },
+      { "id": "hero", "label": "首屏" },
+      { "id": "content", "label": "内容" },
+      { "id": "media", "label": "媒体" },
+      { "id": "contact", "label": "联系" }
+    ]
   }
 }

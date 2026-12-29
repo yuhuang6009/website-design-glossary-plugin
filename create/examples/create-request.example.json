@@ -1,14 +1,19 @@
 {
-  "schemaVersion": "create-request/1",
+  "schemaVersion": "create-request/2",
   "id": "create-54a5",
   "documentId": "doc-weekend-01",
   "templateId": "personal-home",
-  "templateVersion": 1,
-  "blockId": "hero-copy",
+  "templateVersion": 2,
+  "themeId": "paper",
+  "blockId": "hero",
+  "blockKind": "hero-split",
   "baseRevision": 3,
   "widthPx": 768,
-  "layout": { "group": "hero-split", "columns": 2 },
+  "layout": { "type": "split", "columns": 2 },
   "question": "让第一次来的访客更快明白可以去哪里看作品。",
-  "fields": ["eyebrow", "title", "summary", "primaryLabel"],
-  "currentText": { "summary": "我记录街角、夜路和偶遇的声音。", "primaryLabel": "查看作品" }
+  "fields": ["note", "title", "summary", "primaryLabel", "caption"],
+  "currentText": {
+    "summary": "我是一名独立网站创作者，喜欢在散步时记下走过的路线和街角的声音。",
+    "primaryLabel": "查看作品"
+  }
 }

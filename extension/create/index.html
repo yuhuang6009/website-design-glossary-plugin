@@ -19,10 +19,12 @@
 <main class="app">
   <section id="pickerView" class="picker-view" aria-label="选择模板">
     <div class="picker-intro">
-      <h1>从一个模板开始</h1>
-      <p>选一个模板，在画布里编辑区块和布局，预览并导出可独立打开的 HTML。草稿只保存在本机浏览器。</p>
+      <div>
+        <h1>从一个有风格的模板开始</h1>
+        <p>选一套设计语言，进入后先看到空白区块；从左侧添加元素、编辑内容，再预览并导出可独立打开的 HTML。草稿只保存在本机浏览器。</p>
+      </div>
       <div class="picker-tools">
-        <label class="btn">导入草稿 JSON<input type="file" id="pickerImportInput" accept="application/json,.json" hidden></label>
+        <label class="btn ghost">导入草稿 JSON<input type="file" id="pickerImportInput" accept="application/json,.json" hidden></label>
       </div>
     </div>
     <div id="templateCards" class="template-cards"></div>
@@ -32,11 +34,11 @@
   <section id="editorView" class="editor-view" hidden>
     <div id="toolbar" class="toolbar" role="toolbar" aria-label="编辑工具栏">
       <div class="tool-group">
-        <span class="tool-label">视图</span>
-        <button type="button" class="tb-btn" data-action="view-example">示例</button>
-        <button type="button" class="tb-btn" data-action="view-wireframe">线框</button>
+        <button type="button" class="tb-btn" data-action="back">← 模板</button>
+        <span id="editorTitle" class="editor-title"></span>
       </div>
       <div class="tool-group">
+        <button type="button" class="tb-btn library-toggle" data-action="library-toggle" id="libraryToggle">元素与结构</button>
         <span class="tool-label">宽度</span>
         <button type="button" class="tb-btn" data-width="1440">桌面 1440</button>
         <button type="button" class="tb-btn" data-width="768">平板 768</button>
@@ -47,18 +49,34 @@
         <button type="button" class="tb-btn" data-action="undo" id="undoBtn">撤销</button>
         <button type="button" class="tb-btn" data-action="redo" id="redoBtn">重做</button>
       </div>
+      <div class="tool-group">
+        <button type="button" class="tb-btn" data-action="fill-sample">填入示例</button>
+        <button type="button" class="tb-btn" data-action="reset-blank">重置空白</button>
+      </div>
       <div class="tool-group right">
         <button type="button" class="btn primary" data-action="preview">预览网页</button>
         <button type="button" class="btn" data-action="export-html">导出 HTML</button>
         <button type="button" class="btn" data-action="export-draft">导出草稿</button>
         <label class="btn">导入草稿<input type="file" id="editorImportInput" accept="application/json,.json" hidden></label>
-        <button type="button" class="btn" data-action="reset-example">从示例重置</button>
-        <button type="button" class="btn" data-action="back">返回模板</button>
       </div>
     </div>
     <div id="editorStatus" class="editor-status" role="status" hidden></div>
     <div class="workspace">
+      <aside id="libraryPanel" class="library-panel" aria-label="元素与页面结构">
+        <section class="panel-section">
+          <div class="panel-head"><h2>页面结构</h2><span id="blockCount" class="panel-meta"></span></div>
+          <div id="structureList" class="structure-list"></div>
+        </section>
+        <section class="panel-section">
+          <div class="panel-head"><h2>添加元素</h2><span class="panel-meta">点按加入页面</span></div>
+          <div id="libraryList" class="library-list"></div>
+        </section>
+      </aside>
       <div class="canvas-column">
+        <div class="canvas-bar">
+          <span id="canvasMeta" class="canvas-meta"></span>
+          <span class="canvas-tip">点击画布区块选中 · 拖动首屏中线调列宽</span>
+        </div>
         <div class="canvas-stage" id="canvasStage">
           <div class="canvas-scaler" id="canvasScaler">
             <iframe id="canvasIframe" title="模板编辑画布"></iframe>
@@ -91,6 +109,9 @@
   </div>
 </div>
 
+<script src="shared/fonts.data.js"></script>
+<script src="src/art.js"></script>
+<script src="src/theme-css.js"></script>
 <script src="src/model.js"></script>
 <script src="src/render.js"></script>
 <script src="src/app.js"></script>
