@@ -23,10 +23,10 @@ function rejects(result, path) {
   assert.ok(result.message);
 }
 
-test('personal-home template v2 documents three themes and a reusable block library', () => {
+test('personal-home template v2 documents four themes and a reusable block library', () => {
   assert.equal(template.id, 'personal-home');
   assert.equal(template.version, 2);
-  assert.deepEqual(template.themes.map(theme => theme.id), ['paper', 'warm', 'editorial']);
+  assert.deepEqual(template.themes.map(theme => theme.id), ['paper', 'warm', 'editorial', 'tide-index']);
   for (const theme of template.themes) {
     const ids = theme.skeleton.map(entry => entry.id);
     assert.equal(new Set(ids).size, ids.length, `${theme.id} skeleton ids unique`);
@@ -223,8 +223,31 @@ test('image blocks expose media layout values and allow setLayout operations', (
     ],
   };
   assert.deepEqual(validateCreateAnswer(imageAnswer, context(imageRequest)), { ok: true });
-  rejects(validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'aspect', value: 'portrait' }, { op: 'setLayout', field: 'aspect', value: 'square' }] }, context(imageRequest)), 'answer.ops[1].field');
-  rejects(validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'columns', value: '2' }] }, context(imageRequest)), 'answer.ops[0].field');
+  const duplicateAspect = validateCreateAnswer(
+    { ...imageAnswer, ops: [{ op: 'setLayout', field: 'aspect', value: 'portrait' }, { op: 'setLayout', field: 'aspect', value: 'square' }] },
+    context(imageRequest),
+  );
+  assert.equal(duplicateAspect.path, 'answer.ops[1].field');
+  assert.match(duplicateAspect.message, /同一布局字段只能修改一次/);
+  const reorderedDuplicates = validateCreateAnswer(
+    {
+      ...imageAnswer,
+      ops: [
+        { op: 'setLayout', field: 'aspect', value: 'portrait' },
+        { op: 'setLayout', field: 'spacing', value: 'airy' },
+        { op: 'setLayout', field: 'aspect', value: 'square' },
+      ],
+    },
+    context(imageRequest),
+  );
+  assert.equal(reorderedDuplicates.path, 'answer.ops[2].field');
+  assert.match(reorderedDuplicates.message, /同一布局字段只能修改一次/);
+  const unknownLayoutField = validateCreateAnswer(
+    { ...imageAnswer, ops: [{ op: 'setLayout', field: 'columns', value: '2' }] },
+    context(imageRequest),
+  );
+  assert.equal(unknownLayoutField.path, 'answer.ops[0].field');
+  assert.match(unknownLayoutField.message, /只允许调整画幅或上下留白/);
   rejects(validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'aspect', value: 'tall' }] }, context(imageRequest)), 'answer.ops[0].value');
   rejects(validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'spacing', value: 'huge' }] }, context(imageRequest)), 'answer.ops[0].value');
   rejects(validateCreateAnswer({ ...imageAnswer, ops: [{ op: 'setLayout', field: 'aspect', value: 'portrait', extra: 1 }] }, context(imageRequest)), 'answer.ops[0].extra');

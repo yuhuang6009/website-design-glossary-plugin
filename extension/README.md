@@ -41,7 +41,7 @@ Live 模式的浏览器扩展：在真实网页上指到元素 → 显示中英�
 - 采纳：粘贴 Agent 答案 JSON → 校验 `schemaVersion` / `requestId` / 词条结构（`status: proposed`）→ 采用后写 `chrome.storage.local`（`user-confirmed`）并记本地锚点绑定 → 再次指到同元素命中本地词条。
 - 本地词条管理（`options.html`）：面板底部「管理本地词条」或扩展详情页的「扩展选项」可打开。列出已采用的本地词条（中英文、定义、更多信息、限定范围、更新时间）与每个词条关联的页面绑定；可删除单条绑定、删除词条（同时删除它的绑定）。支持导出 JSON 备份（`format: design-term-lens-backup`、`schemaVersion: 0.1`、`exportedAt`、`userTerms`、`bindings`）与导入备份：同 ID 词条覆盖、绑定按页面与元素去重、无主绑定丢弃，并显示导入/跳过计数；导入前有确认提示，非法文件不会改动现有数据。存储 key 仍为 `dtlUserTerms` / `dtlBindings`，原有采用流程语义不变。面板打开时通过 `chrome.storage.onChanged` 实时同步计数并重新评估当前选区。
 - Create 模板工作台 v2（`create/index.html`，从 `options.html` 的「Create 模板工作台」进入）：加载 `create/templates/personal-home.json`（经 `node extension/scripts/build-create.mjs` 复制到 `extension/create/shared/`，同时生成 `fonts.data.js`）与 `create/validate.mjs`。
-  - 模板选择页三套个人主页风格：**纸面志（paper）**、**暖冬电影（warm）**、**编辑杂志（editorial）**，每张卡用完整示例实时渲染缩略预览；阅读页继续占位。
+  - 模板选择页四套个人主页风格：**纸面志（paper）**、**暖冬电影（warm）**、**编辑杂志（editorial）**、**潮痕索引（tide-index）**，每张卡用完整示例实时渲染缩略预览；阅读页继续占位。
   - 进入后是**空白骨架**：按风格排好的空白区块（占位结构、术语标签、主题画面），不预填示例文案。左侧「页面结构」可选中 / 上移 / 下移 / 删除区块；「添加元素」有 10 种可复用区块（页头、图文分栏、满屏封面、作品网格、自述、近况、引用、链接、图片、页脚），同一页面只允许一个主标题区块。
   - 右侧面板编辑字段（文字、链接、画面、列表条目增删排序）；链接可直接填邮箱（渲染 / 导出自动生成 `mailto:`），也可从「跳到本页区块」选锚点，或填无凭据 `https://`。分栏首屏支持拖动、方向键、按钮与重置（比例 46%–64%，左列 ≥320px，右列 ≥240px，<768px 堆叠）；作品网格桌面 2/3 列、768–1023 两列、手机一列。
   - 宽度 1440 / 768 / 390 / 自定义；撤销 / 重做；「填入示例」「重置空白」（均可撤销）；预览网页；导出独立 HTML（无脚本、字体内嵌、内联 SVG、可离线打开）；导出 / 导入 JSON 草稿；`chrome.storage.local` 按 `templateId:themeId` 自动保存（`dtlCreateDocsV2`）；单写者提示；窄窗口左侧栏收为抽屉。
@@ -70,9 +70,9 @@ extension/
   create/shared/validate.mjs        由 create/validate.mjs 构建复制的校验模块
   create/shared/fonts.data.js       由 create/assets/fonts/ 生成的字体 data URI（构建产物）
   create/src/model.js    Create v2 文档、动态区块、校验、完整度、布局尺寸、邮箱 / href 规则
-  create/src/art.js      三主题 9 个内联 SVG 画面
-  create/src/theme-css.js 三主题 CSS（纸面志 / 暖冬电影 / 编辑杂志）、字体注入与编辑态样式
-  create/src/render.js   Create 页面渲染（动态区块、空白占位、三主题、预览 / 导出 HTML）
+  create/src/art.js      四主题 12 个内联 SVG 画面
+  create/src/theme-css.js 四主题 CSS（纸面志 / 暖冬电影 / 编辑杂志 / 潮痕索引）、字体注入与编辑态样式
+  create/src/render.js   Create 页面渲染（动态区块、空白占位、四主题、预览 / 导出 HTML）
   create/src/app.js      Create 工作台交互（模板选择、区块增删排序、字段编辑、拖动比例、历史、草稿、导入导出、Agent 请求 / 答复）
   scripts/build-terms.mjs  terms/terms.json → src/terms.data.js 生成脚本
   scripts/build-create.mjs create/validate.mjs + templates/*.json + 字体 → create/shared/ 生成脚本
@@ -88,7 +88,7 @@ extension/
 tests/rules.test.cjs     Node 单元测试（规则 / 脱敏 / Markdown / 校验 / 站点 / 绑定边界）
 tests/bridge.test.cjs    Node 单元测试（配对 / hello.ok / 请求 / 答案 / ack / 取消 / 重连恢复 / 认证错误）
 tests/userstore.test.cjs Node 单元测试（词条 / 绑定规范化、备份往返、合并去重、删除）
-tests/create.test.cjs    Node 单元测试（Create v2 模板、三主题文档、完整度、邮箱 / href、布局指标、渲染安全、全区块 × 全主题、validator 集成、shared 同步）
+tests/create.test.cjs    Node 单元测试（Create v2 模板、四主题文档、完整度、邮箱 / href、布局指标、渲染安全、全区块 × 全主题、潮痕索引 :target 记忆点、validator 集成、shared 同步）
 ```
 
 ## 测试

@@ -178,15 +178,16 @@ export function validateCreateAnswer(answer, { template, request, current } = {}
   const allowed = new Set(request.fields);
   const definitions = template.blocks[request.blockKind].fields;
   const layoutDefinition = template.blocks[request.blockKind].layout || null;
-  const allowedLayout = new Set(layoutDefinition && layoutDefinition.type === 'media' ? ['aspect', 'spacing'] : []);
+  const layoutFields = ['aspect', 'spacing'];
+  const allowedLayout = new Set(layoutDefinition && layoutDefinition.type === 'media' ? layoutFields : []);
   for (const [index, operation] of answer.ops.entries()) {
     const path = `answer.ops[${index}]`;
     const opShape = checkObject(operation, path, ['op', 'field', 'value']);
     if (!opShape.ok) return opShape;
     if (operation.op === 'setLayout') {
-      if (!allowedLayout.size) return invalid(`${path}.op`, '此区块没有可由 Agent 调整的布局。');
+      if (!layoutDefinition || layoutDefinition.type !== 'media') return invalid(`${path}.op`, '此区块没有可由 Agent 调整的布局。');
       const field = operation.field;
-      if (typeof field !== 'string' || !allowedLayout.has(field)) return invalid(`${path}.field`, '只允许调整画幅或上下留白。');
+      if (typeof field !== 'string' || !layoutFields.includes(field)) return invalid(`${path}.field`, '只允许调整画幅或上下留白。');
       if (!allowedLayout.delete(field)) return invalid(`${path}.field`, '同一布局字段只能修改一次。');
       const options = field === 'aspect' ? layoutDefinition.aspects : layoutDefinition.spacings;
       if (typeof operation.value !== 'string' || !options.includes(operation.value)) {

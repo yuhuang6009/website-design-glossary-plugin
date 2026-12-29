@@ -2,12 +2,12 @@
 
 Mode: Experience（模板成品）；编辑工作台为 Operate。
 
-Scope: `extension/create/` 的个人主页三套主题与其编辑体验。阅读页不在本轮。
+Scope: `extension/create/` 的个人主页四套主题（纸面志 / 暖冬电影 / 编辑杂志 / 潮痕索引）与其编辑体验。阅读页不在本轮。
 
 Confirmed brief:
 - 进入模板先看到空白区块；侧栏提供可添加的元素；区块为主，区块内条目可增删。
 - 达到 `yuhuang6009.github.io/anno-paper` 与 `yuhuang6009.github.io/warm-even-in-winter` 的完成度。
-- 三套风格：纸面像素、暖冬电影、编辑杂志。
+- 三套风格：纸面像素、暖冬电影、编辑杂志；随后按 Codex《潮痕索引》提案新增第四套 `tide-index`。
 - 邮箱输入不需要 `https://` 前缀。
 
 ## Direction contract · 纸面志 Paper Ledger

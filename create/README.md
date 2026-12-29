@@ -4,7 +4,7 @@
 
 ## 模板结构（v2）
 
-- `themes[]` 三套风格：`paper`（纸面志）、`warm`（暖冬电影）、`editorial`（编辑杂志）。每套有 `assets`（可选画面）、`skeleton`（空白骨架区块实例）、`layout`（初始比例/列数）与 `sample`（「填入示例」用的完整内容）。
+- `themes[]` 四套风格：`paper`（纸面志）、`warm`（暖冬电影）、`editorial`（编辑杂志）、`tide-index`（潮痕索引）。每套有 `assets`（可选画面）、`skeleton`（空白骨架区块实例）、`layout`（初始比例/列数/图片画幅留白）与 `sample`（「填入示例」用的完整内容）。`tide-index` 的「跳到完整图版时露出潮位签」由导出/预览模式的 CSS `:target` 实现。
 - `blocks{}` 是 10 种可复用区块的**定义**：`masthead`、`hero-split`、`hero-cover`、`work-grid`、`about`、`now`、`quote`、`links`、`image`、`footer`。`fields` 生成右侧面板，`blank` 是空白值，`layout` 给分栏/网格元素约束，`heading: 1` 标记主标题区块。
 - 文档（`create/2`）的 `blocks` 是 `{ id, kind, fields }` 的有序数组；`layout` 以区块 `id` 为键存 `{ ratio }`、`{ columns }` 或图片区块的 `{ aspect, spacing }`。`id` 同时作为导出锚点。
 - 列表字段用 `blankItems` 控制新建 / 空白骨架时的空白条目数，`minItems` 只在完整度校验（预览 / 导出）生效。`asset` 字段的可用值来自当前主题 `assets`。

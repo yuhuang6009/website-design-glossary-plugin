@@ -2048,7 +2048,8 @@
         /* ignore */
       }
     };
-    iframe.srcdoc = RENDER.renderDocumentHtml(state.doc, state.template, { mode: 'export', widthPx: state.widthPx });
+    const html = RENDER.renderDocumentHtml(state.doc, state.template, { mode: 'export', widthPx: state.widthPx });
+    iframe.srcdoc = html.replace('<head>', '<head>\n<base href="about:srcdoc">');
   }
   function fitPreview() {
     const iframe = $('previewIframe');

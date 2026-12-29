@@ -270,6 +270,101 @@
           ]
         }
       }
+    },
+    {
+      "id": "tide-index",
+      "label": "潮痕索引",
+      "labelEn": "Tide Mark Index",
+      "tagline": "潮线图版 · 编号作品 · 安静的留白",
+      "summary": "一页给海岸观察者、摄影人和独立出版者的个人档案，用简短索引把访客带到一张值得停下来看的图。",
+      "swatch": ["#DDEEE8", "#14332D", "#F1C65B"],
+      "assets": ["tide-gauge", "tide-waterline", "tide-foldout"],
+      "skeleton": [
+        { "id": "masthead", "kind": "masthead" },
+        { "id": "hero", "kind": "hero-split" },
+        { "id": "work", "kind": "work-grid" },
+        { "id": "plate", "kind": "image" },
+        { "id": "quote", "kind": "quote" },
+        { "id": "about", "kind": "about" },
+        { "id": "now", "kind": "now" },
+        { "id": "links", "kind": "links" },
+        { "id": "footer", "kind": "footer" }
+      ],
+      "layout": {
+        "hero": { "ratio": 0.48 },
+        "work": { "columns": 3 },
+        "plate": { "aspect": "wide", "spacing": "airy" }
+      },
+      "sample": {
+        "masthead": {
+          "brand": "潮痕索引",
+          "links": [
+            { "id": "nav-work", "label": "作品索引", "href": "#work" },
+            { "id": "nav-plate", "label": "完整图版", "href": "#plate" },
+            { "id": "nav-about", "label": "关于许汀", "href": "#about" },
+            { "id": "nav-now", "label": "最近入档", "href": "#now" }
+          ]
+        },
+        "hero": {
+          "note": "许汀的海岸档案 · 第一辑",
+          "title": "给退潮后的街区编个号",
+          "summary": "我是许汀，做独立小刊，也画海边步行图。每月我沿旧船坞走一遍，记下水从哪里退走、人从哪里经过，再把记录编进这一页。",
+          "primaryLabel": "浏览三件作品",
+          "primaryTarget": "#work",
+          "assetId": "tide-gauge",
+          "alt": "斜坡岸边的潮位尺插画，三道水位线在不同高度留下痕迹",
+          "caption": "采集记号 · 旧船坞六码头"
+        },
+        "work": {
+          "title": "作品索引",
+          "intro": "每件作品留下一个编号和一处起点。可以从图版开始，也可以把三条记录都读完。",
+          "items": [
+            { "id": "work-waterline", "title": "旧船坞的四道水线", "summary": "同一段驳岸的四次步测，记录斜坡与石阶怎样随潮水露出来。", "meta": "01 · 横幅图版", "href": "#plate", "assetId": "tide-waterline" },
+            { "id": "work-gauge", "title": "六码头潮位札记", "summary": "用一根旧潮位尺校对笔记，收下同一地点午后与傍晚的两组刻度。", "meta": "02 · 测记小册", "href": null, "assetId": "tide-gauge" },
+            { "id": "work-foldout", "title": "从圩门走到斜坡", "summary": "一张掌心大小的折页，标出退潮后能走通的四个转角。", "meta": "03 · 步行折页", "href": null, "assetId": "tide-foldout" }
+          ]
+        },
+        "plate": {
+          "assetId": "tide-waterline",
+          "alt": "旧船坞横幅插画，四道弧形水线从左侧石阶延伸到右侧船坡，最右的小黄标标出最低水位",
+          "caption": "档案 01 · 四次步测的水线叠在一张图上，最右小标是本辑记录到的最低位置。"
+        },
+        "quote": {
+          "text": "同一段岸走到第四遍，我才看见第一遍错过的台阶。",
+          "source": "许汀 · 编档笔记"
+        },
+        "about": {
+          "title": "档案怎么编",
+          "body": "我先记下出发时间和能走到的位置，再在回来后画线。一次路线往往要走好几遍，哪一段还没走通也会留在档案里。最后我把可以复走的部分整理成图版和小刊。",
+          "facts": [
+            { "id": "fact-person", "label": "编档", "value": "许汀 · 图版与独立小刊" },
+            { "id": "fact-area", "label": "范围", "value": "海盐湾旧船坞一带" },
+            { "id": "fact-cycle", "label": "更新", "value": "每月复走后修订一次" }
+          ]
+        },
+        "now": {
+          "title": "最近入档",
+          "items": [
+            { "id": "now-gauge", "date": "十月二十一日", "text": "补记六码头傍晚的一组刻度，第二次观测比第一次低两格。" },
+            { "id": "now-route", "date": "九月二十八日", "text": "折页改成风大时也能单手翻开的尺寸，转角记号挪到了折线外。" }
+          ]
+        },
+        "links": {
+          "title": "继续查看",
+          "intro": "按你想找的内容回到相应档案。",
+          "links": [
+            { "id": "link-plate", "label": "返回档案 01 图版", "note": "看水线叠在同一段岸边的样子", "href": "#plate" },
+            { "id": "link-about", "label": "阅读编档方法", "note": "了解复走、测记和制图的顺序", "href": "#about" }
+          ]
+        },
+        "footer": {
+          "note": "潮痕索引 · 许汀编绘 · 第一辑",
+          "links": [
+            { "id": "foot-top", "label": "回到开头", "href": "#hero" },
+            { "id": "foot-work", "label": "回到作品索引", "href": "#work" }
+          ]
+        }
+      }
     }
   ],
   "blocks": {

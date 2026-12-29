@@ -97,14 +97,17 @@ function kitchenDoc(theme) {
   {
     assert.equal(template.id, 'personal-home');
     assert.equal(template.version, 2);
-    assert.deepEqual(template.themes.map(theme => theme.id), ['paper', 'warm', 'editorial']);
+    assert.deepEqual(template.themes.map(theme => theme.id), ['paper', 'warm', 'editorial', 'tide-index']);
     const kinds = Object.keys(template.blocks).sort();
     assert.deepEqual(kinds, ['about', 'footer', 'hero-cover', 'hero-split', 'image', 'links', 'masthead', 'now', 'quote', 'work-grid'].sort());
     for (const theme of template.themes) {
       for (const entry of theme.skeleton) {
         assert.ok(template.blocks[entry.kind], `${theme.id}: unknown skeleton kind ${entry.kind}`);
         assert.ok(theme.sample[entry.id], `${theme.id}: missing sample ${entry.id}`);
-        for (const asset of theme.assets) assert.ok(ART.assets[asset], `missing art asset ${asset}`);
+        for (const asset of theme.assets) {
+          assert.ok(ART.assets[asset], `missing art asset ${asset}`);
+          assert.equal(ART.assets[asset].theme, theme.id, `asset ${asset} belongs to ${theme.id}`);
+        }
       }
       assert.equal(theme.swatch.length >= 2, true);
     }
@@ -302,7 +305,7 @@ function kitchenDoc(theme) {
     console.log('layout metrics ok');
   }
 
-  // --- rendering: three themes export/edit/blank, email, safety ---
+  // --- rendering: all themes export/edit/blank, email, safety ---
   for (const theme of template.themes) {
     const doc = M.createDocument(template, theme.id, { sample: true });
     const title = blockOf(doc, theme.id === 'warm' ? 'hero-cover' : 'hero-split').fields.title;
@@ -315,9 +318,10 @@ function kitchenDoc(theme) {
     assert.ok(!exported.includes('split-handle'), 'export has no split handle');
     assert.ok(!exported.includes('class="ph"'), 'export has no placeholders');
     assert.ok(exported.includes('data:font/woff2;base64,'), 'export embeds fonts');
-    assert.ok(exported.includes('href="mailto:hello@'), 'plain email renders as mailto');
+    const sampleJson = JSON.stringify(theme.sample);
+    if (sampleJson.includes('@')) assert.ok(exported.includes('href="mailto:'), `${theme.id} plain email renders as mailto`);
     assert.ok(exported.includes('id="hero"') && exported.includes('id="work"'));
-    assert.ok(exported.includes('target="_blank"'));
+    if (sampleJson.includes('https://')) assert.ok(exported.includes('target="_blank"'), `${theme.id} external links open in new tab`);
 
     const edit = R.renderDocumentHtml(doc, template, { mode: 'edit', selectedBlockId: 'hero', widthPx: 1440 });
     assert.ok(edit.includes('data-block-id="hero"'));
@@ -337,6 +341,23 @@ function kitchenDoc(theme) {
     assert.equal(countMatches(blankEdit, /<h1\b/g), 1);
   }
   console.log('theme render export/edit/blank ok');
+
+  // --- tide-index memory point (:target tide tag) ---
+  {
+    const doc = M.createDocument(template, 'tide-index', { sample: true });
+    const exported = R.renderDocumentHtml(doc, template, { mode: 'export', widthPx: 1440 });
+    assert.ok(exported.includes('href="#plate"'), 'sample links to the full plate');
+    assert.ok(exported.includes('id="plate"'), 'plate anchor exists');
+    assert.ok(exported.includes('image-aspect-wide image-spacing-airy'), 'plate starts wide + airy');
+    assert.ok(exported.includes('.theme-tide-index.mode-export .image:target .image-frame::after'), 'tide tag CSS present');
+    assert.ok(exported.includes('scroll-margin-block-start'), 'anchor scroll margin present');
+    assert.ok(!/<script/i.test(exported), 'tide export has no scripts');
+    const edit = R.renderDocumentHtml(doc, template, { mode: 'edit', selectedBlockId: 'plate', widthPx: 1440 });
+    assert.ok(edit.includes('data-block-id="plate"'));
+    assert.ok(edit.includes('class="mode-edit theme-tide-index"'));
+    assert.ok(exported.includes('.theme-tide-index.mode-export .image:target'), 'target tag is scoped to export/preview');
+    console.log('tide-index memory point ok');
+  }
 
   // --- escaping and URL safety ---
   {
@@ -366,7 +387,11 @@ function kitchenDoc(theme) {
     assert.ok(html.includes('mailto:hello@example.com'));
     assert.equal(countMatches(html, /<h1\b/g), 2, 'kitchen has two hero blocks');
     const image = blockOf(doc, 'image');
-    assert.ok(html.includes('image-aspect-wide image-spacing-normal'), `${theme.id} default image layout classes`);
+    const defaultImageLayout = M.layoutEntryFor(template, theme, image);
+    assert.ok(
+      html.includes(`image-aspect-${defaultImageLayout.aspect} image-spacing-${defaultImageLayout.spacing}`),
+      `${theme.id} default image layout classes`,
+    );
     doc.layout[image.id] = { aspect: 'portrait', spacing: 'airy' };
     const restyled = R.renderDocumentHtml(doc, template, { mode: 'export', widthPx: 1440 });
     assert.ok(restyled.includes('image-aspect-portrait image-spacing-airy'), `${theme.id} custom image layout classes`);

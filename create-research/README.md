@@ -1,6 +1,6 @@
 # Create 模板调研
 
-[Create 实现规格 v2](Create-实现规格.md)是当前有效规格：个人主页改为三套强风格（纸面志 / 暖冬电影 / 编辑杂志）、10 种可复用区块库与空白骨架起点，文档 schema `create/2`，Agent 手动协议 `create-request/2` / `create-answer/2`。`个人主页模板.md` 与 `阅读页模板.md` 保留为首版调研记录；个人主页 v2 的主题、区块库与示例以 `create/templates/personal-home.json` 和规格为准，阅读页仍待下一轮接入。
+[Create 实现规格 v2](Create-实现规格.md)是当前有效规格：个人主页为四套强风格（纸面志 / 暖冬电影 / 编辑杂志 / 潮痕索引）、10 种可复用区块库与空白骨架起点，文档 schema `create/2`，Agent 手动协议 `create-request/2` / `create-answer/2`。[第四套主题提案](第四套主题提案.md)记录潮痕索引的来源与记忆点。`个人主页模板.md` 与 `阅读页模板.md` 保留为首版调研记录；个人主页 v2 的主题、区块库与示例以 `create/templates/personal-home.json` 和规格为准，阅读页仍待下一轮接入。
 
 ## 画布怎么工作
 

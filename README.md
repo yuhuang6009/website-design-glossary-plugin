@@ -16,7 +16,7 @@
 - 内置 34 条术语（26 条通用 + 8 条作者站点项目词）；其他网站上的通用元素（按钮、链接、输入框、标签页、卡片、Canvas、侧边栏导航、面包屑、分页、组合框等）也能按规则识别，没把握时显示 `?` 并列出候选。
 - 可选实时 Agent：把当前选区通过本地桥发给 Codex，Codex 回传判断与建议词条，你在面板上点「采用 / 忽略」；新词条只存在你的浏览器本地。
 - 本地词条管理：面板底部「管理本地词条」（或扩展详情 → 扩展选项）可查看/删除已采用词条与页面绑定，并导出/导入 JSON 备份。
-- Create 模板工作台（个人主页 v2）：在扩展选项页点「Create 模板工作台」，选一套风格（**纸面志** 1-bit 墨纸像素 / **暖冬电影** 深色氛围与玻璃导航 / **编辑杂志** 衬线大标题与强网格）→ 进入空白骨架，从左侧页面结构管理区块、从元素库添加 10 种区块 → 在画布里编辑文字、链接（可直接填邮箱，自动生成 `mailto:`）、画面、列表条目、首屏比例、作品列数和图片画幅/上下留白 → 可一键「填入示例」看成品效果 → 在面板里生成 `create-request/2` 复制给 Agent、粘贴 `create-answer/2` 校验预览后应用/撤销（图片区块可经 `setLayout` 调画幅与留白；发送前面板标明该区块的 Agent 可改项，空操作答复显示「仅有建议，无可应用的改动」）→ 预览网页、导出独立 HTML（无脚本、字体内嵌、离线可开）或 JSON 草稿；草稿按风格自动保存在本机浏览器。
+- Create 模板工作台（个人主页 v2）：在扩展选项页点「Create 模板工作台」，选一套风格（**纸面志** 1-bit 墨纸像素 / **暖冬电影** 深色氛围与玻璃导航 / **编辑杂志** 衬线大标题与强网格 / **潮痕索引** 盐绿档案与编号图版，跳到完整图版时露出潮位签）→ 进入空白骨架，从左侧页面结构管理区块、从元素库添加 10 种区块 → 在画布里编辑文字、链接（可直接填邮箱，自动生成 `mailto:`）、画面、列表条目、首屏比例、作品列数和图片画幅/上下留白 → 可一键「填入示例」看成品效果 → 在面板里生成 `create-request/2` 复制给 Agent、粘贴 `create-answer/2` 校验预览后应用/撤销（图片区块可经 `setLayout` 调画幅与留白；发送前面板标明该区块的 Agent 可改项，空操作答复显示「仅有建议，无可应用的改动」）→ 预览网页（支持页内锚点与 `:target` 记忆点）、导出独立 HTML（无脚本、字体内嵌、离线可开）或 JSON 草稿；草稿按风格自动保存在本机浏览器。
 - 不想接 Agent 时，可复制脱敏请求（Markdown / JSON）给任意 Agent，再粘贴 Agent 返回的答案 JSON 采用。
 
 ### 环境要求
@@ -94,7 +94,7 @@
 - 目前通过「加载已解压的扩展程序」安装，尚未上架 Edge / Chrome 扩展商店。
 - 词库以通用词和作者站点项目词为主；没有专门规则的其他站点会显示元素语义或 `?`，可用实时 Agent 查证后本地采用。
 - 实时模式需要先在 Codex 会话中开启待命（`dtl live on`）；未开启时请求会按队列等待，仍可用复制请求兜底。
-- Create 工作台 v2 已可试用（个人主页：三套高完成度风格、空白骨架 + 元素库、区块增删排序、字段与布局编辑、邮箱 / 锚点链接、Agent 建议手动闭环、预览、导出 HTML/草稿、本机草稿）；阅读页模板待按同一画布接入，Imitate 暂未实现。规格见 [Create-实现规格](create-research/Create-实现规格.md)。
+- Create 工作台 v2 已可试用（个人主页：四套高完成度风格、空白骨架 + 元素库、区块增删排序、字段与布局编辑、邮箱 / 锚点链接、Agent 建议手动闭环、预览、导出 HTML/草稿、本机草稿）；阅读页模板待按同一画布接入，Imitate 暂未实现。规格见 [Create-实现规格](create-research/Create-实现规格.md)。
 
 ---
 
@@ -124,7 +124,7 @@
 | v0.3 本地词条管理 + choices/followUp 第二轮 | Claude / Codex | ✅ 本地词条管理 options 页（查看/删除词条与绑定、导出/导入 JSON 备份、storage 同步）；Codex 桥侧 `eee501a` 按能力透传 `interaction` 并校验 `parent` 归属（bridge 测试 4/4）；假桥 E2E + 真实桥 daemon/MCP/真实 Edge 第二轮 E2E 通过（`REAL BRIDGE + REAL EDGE SECOND-ROUND E2E PASSED`） |
 | 高频词条与规则接入 | Claude / Codex | ✅ 按用户确认新增 `sidebar-navigation`、`breadcrumb`、`pagination`、`combobox`（词库 34 条），补 `accordion`、`card` 通用规则和本地证据字段（不进入导出）；rules 单测与真实 DOM E2E 通过 |
 | Create 首版原型（个人主页） | Claude / Codex | ✅ Codex 交付 `create/templates/personal-home.json` + `create/validate.mjs` + 样例（校验测试 7/7）；Claude 接入 `extension/create/`：选模板、示例/线框画布、白名单字段与列表编辑、首屏比例拖动/键盘/按钮、作品网格 2/3 列、撤销重做、Agent 建议手动闭环（请求默认脱敏、分享字段、校验预览、应用/撤销、过期拒绝）、预览、导出独立 HTML/草稿、导入草稿、草稿持久化、单写者提示；单测与真实 Edge E2E（含鼠标拖动边界、Agent 流程）全部通过 |
-| Create v2（三风格 + 空白骨架 + 元素库） | Claude | ✅ 按用户反馈重构：模板 v2（`create/2`、动态区块数组、10 种区块库、三主题骨架与示例）、`create/assets/fonts/` 本地 OFL 字体 + 9 个内联 SVG 画面、`theme-css.js` 三套高完成度主题（纸面志 / 暖冬电影 / 编辑杂志）、三栏工作台（页面结构 + 元素库 + 画布 + 区块面板）、链接直接填邮箱自动 `mailto:`、本页锚点选择、`create-request/2` / `create-answer/2` 校验、空白态 / 成品截图检查与真实 Edge E2E（拖拽边界、列数、持久化、导入导出、单写者锁、三主题、Agent 闭环）全部通过；`tests/create.test.cjs`、`create/tests/validate.test.mjs` 通过 |
+| Create v2（四风格 + 空白骨架 + 元素库） | Claude / Codex | ✅ 按用户反馈重构：模板 v2（`create/2`、动态区块数组、10 种区块库、四主题骨架与示例）、`create/assets/fonts/` 本地 OFL 字体 + 12 个内联 SVG 画面、`theme-css.js` 四套高完成度主题（纸面志 / 暖冬电影 / 编辑杂志 / 潮痕索引）、三栏工作台（页面结构 + 元素库 + 画布 + 区块面板）、链接直接填邮箱自动 `mailto:`、本页锚点选择、图片画幅/留白与 Agent `setLayout`、`create-request/2` / `create-answer/2` 校验、预览页内锚点与 `:target` 潮位签、空白态 / 成品截图检查与真实 Edge E2E 全部通过；`tests/create.test.cjs`、`create/tests/validate.test.mjs` 通过 |
 | Codex 连续 Live 待命 | Codex | [`dtl-live` Skill](.agents/skills/dtl-live/SKILL.md) 与[使用及验证](agent-workflow/live.md) |
 
 ## 文件

@@ -576,7 +576,125 @@
 <g fill="#141414"><circle cx="1080" cy="168" r="9"/><circle cx="1106" cy="168" r="9"/><circle cx="1132" cy="168" r="9"/><rect x="1048" y="196" width="84" height="4"/></g>
 </svg>`;
 
+  const tideGauge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+<defs>
+<pattern id="tg-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#14332D"/></pattern>
+</defs>
+<rect width="800" height="600" fill="#DDEEE8"/>
+<circle cx="612" cy="142" r="112" fill="#CFE4DB"/>
+<circle cx="612" cy="142" r="112" fill="none" stroke="#14332D" stroke-width="2" stroke-dasharray="2 9" opacity=".55"/>
+<g stroke="#14332D" stroke-width="2" opacity=".55">
+<path d="M48 70 H752"/><path d="M48 70 V92"/><path d="M136 70 V84"/><path d="M224 70 V92"/><path d="M312 70 V84"/><path d="M400 70 V92"/><path d="M488 70 V84"/><path d="M576 70 V92"/><path d="M664 70 V84"/><path d="M752 70 V92"/>
+</g>
+<rect x="48" y="46" width="20" height="20" fill="#F1C65B" stroke="#14332D" stroke-width="3"/>
+<rect x="536" y="356" width="212" height="104" fill="url(#tg-dots)" opacity=".3"/>
+<path d="M0 420 C130 384 248 406 430 600 L0 600 Z" fill="#14332D"/>
+<path d="M0 464 C116 440 220 464 338 600 L0 600 Z" fill="#9EC7BA"/>
+<path d="M0 514 C88 498 168 522 242 600 L0 600 Z" fill="#14332D" opacity=".88"/>
+<g fill="none" stroke="#DDEEE8" stroke-width="4" opacity=".55">
+<path d="M24 558 C86 532 152 548 212 600"/><path d="M86 596 C142 574 194 584 236 600"/>
+</g>
+<g fill="none" stroke="#14332D">
+<path d="M36 268 C214 232 432 232 764 296" stroke-width="3"/>
+<path d="M24 278 C214 242 432 242 762 306" stroke-width="1" opacity=".3"/>
+<path d="M18 328 C226 288 494 292 786 356" stroke-width="4"/>
+<path d="M10 339 C226 299 494 303 784 367" stroke-width="1" opacity=".3"/>
+<path d="M0 388 C236 344 548 352 800 404" stroke-width="5"/>
+<path d="M0 399 C236 355 548 363 798 415" stroke-width="1" opacity=".3"/>
+</g>
+<path d="M636 380 L712 396" stroke="#F1C65B" stroke-width="12" stroke-linecap="butt"/>
+<path d="M636 380 L712 396" stroke="#14332D" stroke-width="1.5" opacity=".45"/>
+<rect x="710" y="390" width="8" height="24" fill="#F1C65B" stroke="#14332D" stroke-width="2"/>
+<rect x="320" y="118" width="26" height="424" fill="#F4F8F2" stroke="#14332D" stroke-width="5"/>
+<g fill="#14332D">
+<rect x="320" y="148" width="22" height="4"/><rect x="320" y="176" width="13" height="3"/><rect x="320" y="204" width="22" height="4"/><rect x="320" y="232" width="13" height="3"/><rect x="320" y="260" width="22" height="4"/><rect x="320" y="288" width="13" height="3"/><rect x="320" y="316" width="22" height="4"/><rect x="320" y="344" width="13" height="3"/><rect x="320" y="372" width="22" height="4"/><rect x="320" y="428" width="22" height="4"/><rect x="320" y="456" width="13" height="3"/><rect x="320" y="484" width="22" height="4"/><rect x="320" y="512" width="13" height="3"/>
+</g>
+<rect x="300" y="382" width="66" height="13" fill="#F1C65B"/>
+<rect x="300" y="382" width="66" height="13" fill="none" stroke="#14332D" stroke-width="2.5"/>
+<rect x="300" y="546" width="66" height="22" fill="#F4F8F2" stroke="#14332D" stroke-width="4"/>
+<g fill="#14332D">
+<circle cx="120" cy="482" r="5"/><circle cx="196" cy="530" r="5"/><circle cx="82" cy="548" r="4"/><circle cx="688" cy="476" r="5"/><circle cx="740" cy="512" r="4"/>
+</g>
+<path d="M480 512 C522 494 566 498 604 522" fill="none" stroke="#14332D" stroke-width="3" stroke-dasharray="10 8" opacity=".65"/>
+</svg>`;
+
+  const tideWaterline = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+<defs>
+<pattern id="tw-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#14332D"/></pattern>
+</defs>
+<rect width="960" height="420" fill="#DDEEE8"/>
+<rect x="0" y="292" width="960" height="128" fill="#CFE4DB"/>
+<path d="M0 292 C170 282 350 302 540 290 C710 280 840 300 960 288 V420 H0 Z" fill="#CFE4DB"/>
+<g stroke="#14332D" stroke-width="2" opacity=".55">
+<path d="M64 52 H896"/><path d="M64 52 V74"/><path d="M168 52 V66"/><path d="M272 52 V74"/><path d="M376 52 V66"/><path d="M480 52 V74"/><path d="M584 52 V66"/><path d="M688 52 V74"/><path d="M792 52 V66"/><path d="M896 52 V74"/>
+</g>
+<rect x="64" y="30" width="18" height="18" fill="#F1C65B" stroke="#14332D" stroke-width="3"/>
+<g fill="#F4F8F2" stroke="#14332D" stroke-width="5">
+<rect x="64" y="132" width="128" height="88"/>
+<rect x="120" y="220" width="128" height="88"/>
+<rect x="176" y="308" width="128" height="76"/>
+</g>
+<g stroke="#14332D" stroke-width="1.5" opacity=".32">
+<path d="M64 158 H192"/><path d="M120 246 H248"/><path d="M176 334 H304"/>
+<path d="M92 132 V220"/><path d="M148 220 V308"/><path d="M204 308 V384"/>
+</g>
+<path d="M404 384 L808 250 L904 250 L904 384 Z" fill="#9EC7BA" stroke="#14332D" stroke-width="4"/>
+<g stroke="#14332D" stroke-width="1.5" opacity=".35">
+<path d="M440 372 V384"/><path d="M504 350 V384"/><path d="M568 328 V384"/><path d="M632 306 V384"/><path d="M696 284 V384"/><path d="M760 262 V384"/><path d="M824 250 V384"/>
+</g>
+<rect x="768" y="356" width="112" height="48" fill="url(#tw-dots)" opacity=".28"/>
+<g fill="none" stroke="#14332D">
+<path d="M84 178 C250 158 392 196 620 180 S840 166 896 188" stroke-width="2.5"/>
+<path d="M104 224 C272 204 420 246 640 226 S848 212 902 234" stroke-width="3"/>
+<path d="M130 272 C292 248 462 292 672 270 S854 258 908 282" stroke-width="4"/>
+<path d="M160 326 C318 300 494 344 704 318 S862 306 910 332" stroke-width="5"/>
+</g>
+<g fill="none" stroke="#DDEEE8" stroke-width="3" opacity=".8">
+<path d="M160 330 C318 304 494 348 704 322 S862 310 906 335"/>
+</g>
+<path d="M822 314 L878 326" stroke="#F1C65B" stroke-width="12"/>
+<path d="M822 314 L878 326" stroke="#14332D" stroke-width="1.5" opacity=".45"/>
+<rect x="876" y="310" width="8" height="28" fill="#F1C65B" stroke="#14332D" stroke-width="2"/>
+<g fill="#14332D">
+<circle cx="232" cy="168" r="3.5"/><circle cx="332" cy="213" r="3.5"/><circle cx="436" cy="262" r="3.5"/><circle cx="544" cy="312" r="3.5"/>
+</g>
+</svg>`;
+
+  const tideFoldout = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+<defs>
+<pattern id="tf-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#14332D"/></pattern>
+</defs>
+<rect width="800" height="600" fill="#DDEEE8"/>
+<rect x="596" y="72" width="144" height="76" fill="url(#tf-dots)" opacity=".26"/>
+<path d="M120 174 L310 146 L530 176 L710 206 L710 506 L530 488 L310 458 L120 486 Z" fill="#B9D7CC" opacity=".72"/>
+<path d="M110 160 L300 132 L300 440 L110 468 Z" fill="#F4F8F2" stroke="#14332D" stroke-width="5"/>
+<path d="M300 132 L520 162 L520 470 L300 440 Z" fill="#EEF6F1" stroke="#14332D" stroke-width="5"/>
+<path d="M520 162 L700 192 L700 494 L520 470 Z" fill="#F4F8F2" stroke="#14332D" stroke-width="5"/>
+<path d="M300 132 V440 M520 162 V470" stroke="#14332D" stroke-width="2" stroke-dasharray="7 9" opacity=".6"/>
+<path d="M318 136 L318 438 M538 166 L538 468" stroke="#14332D" stroke-width="1" opacity=".18"/>
+<g stroke="#14332D" stroke-width="1" opacity=".12">
+<path d="M134 214 L276 195"/><path d="M134 270 L276 251"/><path d="M134 326 L276 307"/><path d="M134 382 L276 363"/>
+<path d="M334 194 L496 216"/><path d="M334 250 L496 272"/><path d="M334 306 L496 328"/><path d="M334 362 L496 384"/>
+<path d="M552 226 L678 244"/><path d="M552 282 L678 300"/><path d="M552 338 L678 356"/><path d="M552 394 L678 412"/>
+</g>
+<path d="M176 398 L252 312 L402 352 L474 248 L600 332" fill="none" stroke="#14332D" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<g fill="#F4F8F2" stroke="#14332D" stroke-width="5">
+<circle cx="176" cy="398" r="13"/><circle cx="252" cy="312" r="13"/><circle cx="402" cy="352" r="13"/><circle cx="474" cy="248" r="13"/>
+</g>
+<g fill="#14332D">
+<circle cx="176" cy="398" r="3"/><circle cx="252" cy="312" r="3"/><circle cx="402" cy="352" r="3"/><circle cx="474" cy="248" r="3"/>
+</g>
+<path d="M600 332 L666 366" stroke="#F1C65B" stroke-width="11" stroke-linecap="square"/>
+<circle cx="666" cy="366" r="8" fill="#14332D"/>
+<rect x="58" y="54" width="20" height="20" fill="#F1C65B" stroke="#14332D" stroke-width="3"/>
+<path d="M92 64 H196" stroke="#14332D" stroke-width="2"/>
+<g fill="#14332D"><circle cx="92" cy="540" r="5"/><circle cx="126" cy="540" r="5"/><circle cx="160" cy="540" r="5"/></g>
+</svg>`;
+
   A.assets = {
+    'tide-gauge': { label: '六码头潮位尺', theme: 'tide-index', svg: tideGauge },
+    'tide-waterline': { label: '旧船坞四道水线', theme: 'tide-index', svg: tideWaterline },
+    'tide-foldout': { label: '圩门步行折页', theme: 'tide-index', svg: tideFoldout },
     'paper-street': { label: '街角路灯', theme: 'paper', svg: paperStreet },
     'paper-window': { label: '窗边的猫', theme: 'paper', svg: paperWindow },
     'paper-radio': { label: '收音机', theme: 'paper', svg: paperRadio },

@@ -1,11 +1,11 @@
 # Create 实现规格（v2）
 
-基线 `54bc9e1` 之后的重构。首版固定为「页头 → 首屏文案 → 首屏媒体 → 作品 → 近况 → 页脚」；v2 改为**三套强风格 + 可增删的区块库 + 空白骨架起点**，模板不再是填好文案的示例页。
+基线 `54bc9e1` 之后的重构。首版固定为「页头 → 首屏文案 → 首屏媒体 → 作品 → 近况 → 页脚」；v2 改为**四套强风格 + 可增删的区块库 + 空白骨架起点**，模板不再是填好文案的示例页。
 
 ## 1. 入口与用户流程
 
 1. 从 `options.html` 的「Create 模板工作台」进入 `extension/create/index.html`。
-2. 模板选择页展示三张个人主页模板卡：**纸面志（paper）**、**暖冬电影（warm）**、**编辑杂志（editorial）**，每张用该风格的完整示例实时渲染缩略预览。阅读页继续占位，下一轮接入。
+2. 模板选择页展示四张个人主页模板卡：**纸面志（paper）**、**暖冬电影（warm）**、**编辑杂志（editorial）**、**潮痕索引（tide-index）**，每张用该风格的完整示例实时渲染缩略预览。阅读页继续占位，下一轮接入。
 3. 点「开始编辑」进入工作台。首次进入是**空白骨架**：按该风格排好页头、首屏、作品等空白区块，字段为空，画布显示该主题下的占位结构、术语标签与主题画面；不填任何示例文案。
 4. 编辑器三栏：左侧「页面结构」（当前区块列表，选中 / 上移 / 下移 / 删除）+「添加元素」（按结构、首屏、内容、媒体、联系分组的区块库）；中间画布；右侧区块面板（内容字段、布局、请 Agent 建议）。
 5. 工具栏：模板切换、宽度（1440 / 768 / 390 / 自定义）、撤销 / 重做、「填入示例」、「重置空白」、预览、导出 HTML、导出草稿、导入草稿。窄窗口下左侧栏收为「元素与结构」抽屉。
@@ -26,7 +26,7 @@
 
 - 文本字段 `{type:"text", label, required, maxLength, agentEditable?, multiline?}`；列表 `{type:"list", label, blankItems, minItems?, maxItems?, itemFields}`，列表项有 `id`（`type:"id"`）与文本 / 链接 / 画面子字段；`href` 字段 `nullable: true`；`asset` 字段选项来自当前主题的 `assets`。
 - 空白骨架在实例化时按 `blankItems` 生成空白列表项，并为 `asset` 填上主题默认画面。示例内容只存在 `themes[].sample`，由「填入示例」写入当前文档。
-- 三套风格共用同一套区块语义与布局约束，视觉由 `extension/create/src/theme-css.js` 的三份主题 CSS、`src/art.js` 的 9 个 SVG 画面和 `create/assets/fonts/` 的本地字体（OFL，构建时转 data URI）实现。字体随导出 HTML 内嵌，可离线打开。
+- 四套风格共用同一套区块语义与布局约束，视觉由 `extension/create/src/theme-css.js` 的四份主题 CSS、`src/art.js` 的 12 个 SVG 画面和 `create/assets/fonts/` 的本地字体（OFL，构建时转 data URI）实现。字体随导出 HTML 内嵌，可离线打开。
 
 ## 3. 文档与校验
 
@@ -102,19 +102,20 @@
 - 导出 HTML 内嵌当前主题字体（base64 woff2）和 CSS，可离线打开；图片为内联 SVG（`aria-label` 取 alt，空 alt 视为装饰并对辅助技术隐藏）。
 - 导出草稿下载 `create/2` JSON；导入时校验 schema、主题、区块、字段、链接、布局，再确认替换该风格草稿并生成新 `documentId`。
 
-## 6. 三套风格
+## 6. 四套风格
 
 | 主题 | 世界 | 参考 |
 | --- | --- | --- |
 | `paper` 纸面志 | 1-bit 墨纸、硬边框与硬偏移阴影、抖动纹理、像素 SVG 插画、等宽 / 像素字体、反白栏目条 | `anno-paper` |
 | `warm` 暖冬电影 | 深色夜幕、琥珀灯光与冷雾蓝、Instrument Serif 大标题、玻璃胶囊导航与按钮、满屏 SVG 夜景与慢速光晕 | `warm-even-in-winter`（离线 CSS/SVG 重现，不依赖视频） |
 | `editorial` 编辑杂志 | 冷调纸白 + 墨黑 + 群青、Bodoni Moda 高对比衬线标题、宋体正文、发丝线网格、双色半调插画 | 用户指定的编辑杂志方向 |
+| `tide-index` 潮痕索引 | 盐绿底 + 墨绿字 + 潮标黄、系统无衬线标题与等宽编号、编号作品索引、独立图版与 `:target` 潮位签 | Codex [第四套主题提案](第四套主题提案.md)（Photo Well / Book Archive 手法借鉴，原创海岸档案） |
 
 ## 7. 验收与测试
 
 - `node --test create/tests/validate.test.mjs`：模板 v2 数据、样例往返、请求 / 答复边界。
-- `node tests/create.test.cjs`：共享文件同步、三主题文档、邮箱与链接、布局指标、完整度、渲染安全、全部区块 × 三主题渲染。
-- 真实 Edge E2E（临时目录脚本，未提交）：三模板打开、空白骨架、侧栏添加 / 删除 / 排序、字段编辑与撤销重做、邮箱自动 `mailto:`、本页锚点选择、分栏拖拽与键盘（768 边界 320/440、1440 几何）、作品列数、宽度切换、预览、导出 HTML（无脚本、含 mailto）、草稿导出 / 导入、持久化、单写者锁、Agent request/answer v2 完整闭环。
+- `node tests/create.test.cjs`：共享文件同步、四主题文档、邮箱与链接、布局指标、完整度、渲染安全、全部区块 × 四主题渲染、潮痕索引 `:target` 记忆点。
+- 真实 Edge E2E（临时目录脚本，未提交）：四模板打开、空白骨架、侧栏添加 / 删除 / 排序、字段编辑与撤销重做、邮箱自动 `mailto:`、本页锚点选择、分栏拖拽与键盘（768 边界 320/440、1440 几何）、作品列数、宽度切换、预览（含页内锚点与 `:target` 潮位签）、导出 HTML（无脚本、含 mailto）、草稿导出 / 导入、持久化、单写者锁、Agent request/answer v2 完整闭环。
 - 继续跑既有 `tests/rules.test.cjs`、`tests/bridge.test.cjs`、`tests/userstore.test.cjs`、`agent-workflow/verify.mjs`、`bridge/tests/bridge.test.mjs`。
 
 阅读页下一轮接入；Imitate 暂缓。
