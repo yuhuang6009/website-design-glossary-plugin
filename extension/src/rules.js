@@ -377,6 +377,106 @@
     const sameClassSiblings = f.sameClassSiblingCount || 0;
     const sameSiblings = sameClassSiblings + ((t.tag === 'article' || t.tag === 'li') ? f.sameTagSiblingCount || 0 : 0);
     const explicitCardSection = t.tag === 'section' && Array.isArray(t.classes) && t.classes.some(name => /card|tile/i.test(String(name)));
+
+    // 2b) 页面结构：页头 / 首屏 / 内容区块 / 主行动入口
+    const isHeaderLandmark = t.tag === 'header' || t.explicitRole === 'banner' || t.implicitRole === 'banner';
+    if (isHeaderLandmark && !isInteractiveTarget) {
+      const hasNav = (f.descendantNavCount || 0) >= 1;
+      genericPatterns.push(
+        makeCandidate(
+          'header',
+          'design-pattern',
+          hasNav ? 'high' : 'medium',
+          hasNav
+            ? '页面级 <header> 地标，内部包含导航，承载站点身份与主要入口。'
+            : '<header> 地标；未发现导航，需结合页面上下文核对是否为页面页头。',
+          ['target.tag:header', ...(hasNav ? ['facts.descendantNavCount>=1'] : []), 'rule:header-landmark'],
+          'generic',
+        ),
+      );
+    }
+
+    const topPx = typeof f.documentTopPx === 'number' ? f.documentTopPx : null;
+    const targetHeight = t.rect && typeof t.rect.height === 'number' ? t.rect.height : 0;
+    const actionCount = (f.descendantLinkCount || 0) + (f.descendantButtonCount || 0);
+    const heroTarget =
+      ['section', 'div'].includes(t.tag) &&
+      !isInteractiveTarget &&
+      !isHeadingTarget &&
+      !isNavTarget &&
+      !['header', 'nav', 'footer', 'aside'].includes(f.landmark || '') &&
+      (f.descendantH1Count || 0) >= 1 &&
+      actionCount >= 1 &&
+      topPx !== null &&
+      topPx <= 320 &&
+      targetHeight >= 280;
+    if (heroTarget) {
+      genericPatterns.push(
+        makeCandidate(
+          'hero',
+          'design-pattern',
+          'high',
+          `页面开头的主内容区域：包含 ${f.descendantH1Count} 个主标题与行动入口，距文档顶部约 ${Math.round(topPx)}px、高度约 ${Math.round(targetHeight)}px。`,
+          [
+            'facts.descendantH1Count>=1',
+            'facts.descendantLinkCount+descendantButtonCount>=1',
+            `facts.documentTopPx<=320`,
+            'target.rect.height>=280',
+            'rule:hero-top',
+          ],
+          'generic',
+        ),
+      );
+    } else if (
+      t.tag === 'section' &&
+      !isInteractiveTarget &&
+      !isHeadingTarget &&
+      !isNavTarget &&
+      !explicitCardSection &&
+      (f.descendantHeadingCount || 0) >= 1
+    ) {
+      genericPatterns.push(
+        makeCandidate(
+          'section',
+          'design-pattern',
+          'high',
+          '<section> 元素内含标题，围绕同一主题组织内容。',
+          ['target.tag:section', 'facts.descendantHeadingCount>=1', 'rule:section-heading'],
+          'generic',
+        ),
+      );
+    }
+
+    const actionTarget = isButtonTarget || (t.tag === 'a' && f.hasHref) || t.explicitRole === 'link';
+    const inHeroHeading = anc.some(a => (a.h1Count || 0) > 0);
+    const insideArticle = anc.some(a => a.tag === 'article' || a.role === 'article');
+    const ctaClass = cls.some(c => /(?:^|[-_])(cta|primary-cta|main-cta|hero-cta)(?:$|[-_])/i.test(String(c)));
+    const inExcludedLandmark = ['header', 'nav', 'footer'].includes(f.landmark || '');
+    const inHeadingWrapper = anc[0] && /^h[1-6]$/.test(anc[0].tag);
+    if (actionTarget && !insideArticle && name && inHeroHeading && !inExcludedLandmark && !inHeadingWrapper) {
+      const soleAction = Boolean(anc[0] && anc[0].directActionCount === 1);
+      const confidence = ctaClass || soleAction ? 'high' : 'medium';
+      genericPatterns.push(
+        makeCandidate(
+          'primary-cta',
+          'design-pattern',
+          confidence,
+          ctaClass
+            ? '位于主标题区块内、带主行动命名/样式的行动入口。'
+            : soleAction
+              ? '位于主标题区块内且是所在行动组里的唯一入口。'
+              : '位于主标题区块内的行动入口；需结合页面目标与相邻操作核对优先级。',
+          [
+            'ancestors[].h1Count>=1',
+            ...(ctaClass ? ['target.classes:cta'] : []),
+            ...(soleAction ? ['ancestors[0].directActionCount:1'] : []),
+            'rule:primary-cta-in-hero',
+          ],
+          'generic',
+        ),
+      );
+    }
+
     if (
       (['article', 'li', 'div'].includes(t.tag) || explicitCardSection) &&
       !isInteractiveTarget &&

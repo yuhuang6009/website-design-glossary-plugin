@@ -202,7 +202,7 @@
   }
 
   function descendantFacts(el) {
-    const out = { navCount: 0, expandedButtonCount: 0, headingCount: 0, linkCount: 0, buttonCount: 0, hasAriaCurrent: false, hints: [] };
+    const out = { navCount: 0, expandedButtonCount: 0, headingCount: 0, linkCount: 0, buttonCount: 0, h1Count: 0, hasAriaCurrent: false, hints: [] };
     const stack = [];
     const rootKids = el.children || [];
     for (let i = rootKids.length - 1; i >= 0; i--) stack.push(rootKids[i]);
@@ -215,6 +215,7 @@
       const role = explicitRoleOf(node);
       if (tag === 'nav' || role === 'navigation') out.navCount += 1;
       if (/^h[1-6]$/.test(tag) || role === 'heading') out.headingCount += 1;
+      if (tag === 'h1') out.h1Count += 1;
       const link = (tag === 'a' && node.hasAttribute('href')) || role === 'link';
       const button = isButtonLike(node);
       if (link) out.linkCount += 1;
@@ -260,12 +261,15 @@
       n = n.parentElement, i++
     ) {
       const kids = Array.from(n.children || []);
+      const ancestorH1Count = n.querySelectorAll ? n.querySelectorAll('h1').length : 0;
       ancestors.push({
         tag: n.tagName.toLowerCase(),
         role: roleOf(n),
         classes: classesOf(n),
         siblingCount: n.parentElement ? n.parentElement.children.length - 1 : 0,
         directButtonCount: kids.filter(isButtonLike).length,
+        directActionCount: kids.filter(c => isButtonLike(c) || (c.tagName.toLowerCase() === 'a' && c.hasAttribute('href'))).length,
+        ...(ancestorH1Count ? { h1Count: ancestorH1Count } : {}),
         expandedButtonCount: kids.filter(c => isButtonLike(c) && c.hasAttribute('aria-expanded')).length,
       });
     }
@@ -279,6 +283,7 @@
       boundary: tag === 'canvas' ? 'canvas' : tag === 'iframe' ? 'iframe' : null,
       landmark: landmarkOf(el),
       pointerEventsNone: getComputedStyle(el).pointerEvents === 'none',
+      documentTopPx: Math.round((rect.top + (window.scrollY || 0)) * 10) / 10,
     };
 
     const kids = Array.from(el.children || []);
@@ -313,6 +318,7 @@
     if (desc.navCount) facts.descendantNavCount = desc.navCount;
     if (desc.expandedButtonCount) facts.descendantExpandedButtonCount = desc.expandedButtonCount;
     if (desc.headingCount) facts.descendantHeadingCount = desc.headingCount;
+    if (desc.h1Count) facts.descendantH1Count = desc.h1Count;
     if (desc.linkCount) facts.descendantLinkCount = desc.linkCount;
     if (desc.buttonCount) facts.descendantButtonCount = desc.buttonCount;
     if (desc.hasAriaCurrent) facts.hasAriaCurrent = true;

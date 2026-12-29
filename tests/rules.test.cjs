@@ -135,6 +135,82 @@ const cases = [
   const resSectionWrap = DTL.evaluate(sectionWrap, {});
   assert.equal(resSectionWrap.candidates.some(c => c.termId === 'card'), false, 'section wrapper around cards is not itself a card');
 
+  const headerEv = structuredClone(fx('selection-evidence.work-card.json'));
+  headerEv.target.tag = 'header';
+  headerEv.target.implicitRole = 'banner';
+  headerEv.target.classes = ['block', 'block-masthead'];
+  headerEv.facts.landmark = 'header';
+  headerEv.facts.descendantNavCount = 1;
+  headerEv.facts.descendantHeadingCount = 0;
+  headerEv.facts.descendantLinkCount = 4;
+  const resHeader = DTL.evaluate(headerEv, {});
+  assert.equal(resHeader.designDecision, 'recognized');
+  assert.ok(resHeader.candidates.some(c => c.termId === 'header' && c.confidence === 'high'));
+
+  const heroEv = structuredClone(fx('selection-evidence.work-card.json'));
+  heroEv.target.tag = 'section';
+  heroEv.target.implicitRole = 'region';
+  heroEv.target.classes = ['block', 'block-hero-split'];
+  heroEv.target.rect = { x: 0, y: 80, width: 1120, height: 560 };
+  heroEv.facts.landmark = null;
+  heroEv.facts.documentTopPx = 80;
+  heroEv.facts.descendantH1Count = 1;
+  heroEv.facts.descendantHeadingCount = 1;
+  heroEv.facts.descendantLinkCount = 1;
+  heroEv.facts.descendantButtonCount = 0;
+  heroEv.facts.sameTagSiblingCount = 0;
+  heroEv.facts.sameClassSiblingCount = 3;
+  const resHero = DTL.evaluate(heroEv, {});
+  assert.equal(resHero.designDecision, 'recognized');
+  assert.ok(resHero.candidates.some(c => c.termId === 'hero' && c.confidence === 'high'));
+  assert.equal(resHero.candidates.some(c => c.termId === 'section'), false, 'hero is not also a generic section');
+  assert.equal(resHero.candidates.some(c => c.termId === 'card'), false, 'hero is not a card');
+
+  const farHero = structuredClone(heroEv);
+  farHero.facts.documentTopPx = 900;
+  const resFarHero = DTL.evaluate(farHero, {});
+  assert.equal(resFarHero.candidates.some(c => c.termId === 'hero'), false, 'far-down section is not hero');
+
+  const sectionEv = structuredClone(heroEv);
+  sectionEv.target.classes = ['block', 'block-work-grid'];
+  sectionEv.target.rect = { x: 0, y: 900, width: 1120, height: 420 };
+  sectionEv.facts.documentTopPx = 900;
+  sectionEv.facts.descendantH1Count = 0;
+  sectionEv.facts.descendantHeadingCount = 4;
+  sectionEv.facts.descendantLinkCount = 3;
+  const resSection = DTL.evaluate(sectionEv, {});
+  assert.equal(resSection.designDecision, 'recognized');
+  assert.ok(resSection.candidates.some(c => c.termId === 'section' && c.confidence === 'high'));
+  assert.equal(resSection.candidates.some(c => c.termId === 'card'), false, 'work section is not a card');
+
+  const ctaEv = structuredClone(fx('selection-evidence.work-card.json'));
+  ctaEv.target.tag = 'a';
+  ctaEv.target.implicitRole = 'link';
+  ctaEv.target.classes = ['cta'];
+  ctaEv.target.nameHint = '查看作品';
+  ctaEv.facts.hasHref = true;
+  ctaEv.facts.landmark = null;
+  ctaEv.facts.descendantHeadingCount = 0;
+  ctaEv.facts.descendantLinkCount = 0;
+  ctaEv.facts.descendantButtonCount = 0;
+  ctaEv.facts.descendantNameHints = [];
+  ctaEv.ancestors = [
+    { tag: 'div', role: null, classes: ['hero-actions'], siblingCount: 0, directButtonCount: 0, directActionCount: 1, expandedButtonCount: 0 },
+    { tag: 'div', role: null, classes: ['hero-copy'], siblingCount: 1, directButtonCount: 0, directActionCount: 1, h1Count: 1, expandedButtonCount: 0 },
+    { tag: 'section', role: 'region', classes: ['hero-split'], siblingCount: 3, directButtonCount: 0, directActionCount: 1, h1Count: 1, expandedButtonCount: 0 },
+  ];
+  const resCta = DTL.evaluate(ctaEv, {});
+  assert.ok(resCta.candidates.some(c => c.termId === 'primary-cta' && c.confidence === 'high'));
+  assert.ok(resCta.candidates.some(c => c.termId === 'link' && c.kind === 'element-semantics'));
+
+  const articleLink = structuredClone(ctaEv);
+  articleLink.ancestors = [
+    { tag: 'h3', role: null, classes: ['work-title'], siblingCount: 0, directButtonCount: 0, directActionCount: 1, expandedButtonCount: 0 },
+    { tag: 'article', role: 'article', classes: ['work-card'], siblingCount: 2, directButtonCount: 0, directActionCount: 0, h1Count: 0, expandedButtonCount: 0 },
+  ];
+  const resArticleLink = DTL.evaluate(articleLink, {});
+  assert.equal(resArticleLink.candidates.some(c => c.termId === 'primary-cta'), false, 'link inside a card is not primary CTA');
+
   const arrows = structuredClone(fx('selection-evidence.pagination.json'));
   arrows.target.classes = [];
   arrows.target.nameHint = 'Prev Next';
@@ -258,6 +334,10 @@ for (const [file, decision, expected] of cases) {
   assert.equal('sameClassSiblingCount' in cardRed.facts, false);
   assert.equal('sameTagSiblingCount' in cardRed.facts, false);
   assert.equal('descendantHeadingCount' in cardRed.facts, false);
+  assert.equal('documentTopPx' in cardRed.facts, false);
+  assert.equal('descendantH1Count' in cardRed.facts, false);
+  assert.equal('directActionCount' in cardRed.ancestors[0], false);
+  assert.equal('h1Count' in cardRed.ancestors[0], false);
   const accordionRed = DTL.toExportedEvidence(fx('selection-evidence.accordion-item.json'), {});
   assert.equal('expandedButtonCount' in accordionRed.ancestors[0], false);
   assert.equal('descendantExpandedButtonCount' in accordionRed.facts, false);
