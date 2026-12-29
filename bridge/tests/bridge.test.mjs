@@ -81,6 +81,38 @@ test('leases renew, expire and requeue; cancellation of a wait leaves the queue 
   queue.close();
 });
 
+test('an interaction must have been offered, and accepted child retries survive parent expiry', () => {
+  let now = Date.UTC(2026, 11, 27);
+  const queue = new SelectionQueue({ now: () => now });
+  const submit = (request, parent) => queue.browserEvent({ type: 'request.submit', requestId: request.id, request, parent });
+  const receive = (requestId, answerId) => queue.browserEvent({ type: 'answer.received', requestId, answerId });
+  queue.connect(() => {});
+  submit(authorizedRequest);
+  const { requestId, claimId } = queue.waitForSelection({ timeoutMs: 0 });
+  const interaction = { choices: [{ choiceId: 'anchor', zh: '同页锚点链接' }] };
+  queue.sendAnswer({ requestId, claimId, answerId: 'base', answer: verifiedAnswer, interaction });
+  receive(requestId, 'base');
+  queue.disconnect();
+  queue.connect(() => {}, ['choices']);
+  const child = { ...authorizedRequest, id: 'req-20261227-910' };
+  assert.throws(() => submit(child, { requestId, answerId: 'base', choiceId: 'anchor' }), { code: 'PARENT_INVALID' });
+
+  const source = { ...authorizedRequest, id: 'req-20261227-911' };
+  submit(source);
+  const claim = queue.waitForSelection({ timeoutMs: 0 });
+  const parent = { requestId: source.id, answerId: 'interactive', choiceId: 'anchor' };
+  queue.sendAnswer({ requestId: claim.requestId, claimId: claim.claimId, answerId: parent.answerId,
+    answer: { ...verifiedAnswer, requestId: source.id }, interaction });
+  now += 4 * 60_000;
+  submit(child, parent);
+  now += 61_000;
+  submit(child, parent);
+  assert.throws(() => submit({ ...child, id: 'req-20261227-912' }, parent), { code: 'PARENT_INVALID' });
+  assert.deepEqual(queue.waitForSelection({ timeoutMs: 0 }).parent, parent);
+  assert.deepEqual(queue.waitForSelection({ timeoutMs: 0 }), { state: 'timeout' });
+  queue.close();
+});
+
 function openBrowser(url, options) {
   const socket = new WebSocket(url, { origin, ...options });
   const arrivals = new EventEmitter();
@@ -180,7 +212,7 @@ test('real stdio MCP and loopback WebSocket pair, exchange, resume and fall back
   first.send({ type: 'hello', pairingToken, capabilities: ['choices', 'followUp'] });
   const { sessionId, resumeToken, capabilities } = await first.next('hello.ok');
   assert.equal(resumeToken.length, 32);
-  assert.deepEqual(capabilities, []);
+  assert.deepEqual(capabilities, ['choices', 'followUp']);
   assert.equal(localCode().status, 1);
   assert.deepEqual((await call('wait_for_selection', { timeoutMs: 10 })).structuredContent, { state: 'timeout' });
   const prewarm = await openClient();
@@ -196,7 +228,7 @@ test('real stdio MCP and loopback WebSocket pair, exchange, resume and fall back
   first.send({ type: 'ping', sessionId });
   assert.equal((await first.next('pong')).sessionId, sessionId);
 
-  const sendRequest = (clientSocket, request) => clientSocket.send({ type: 'request.submit', sessionId, requestId: request.id, request });
+  const sendRequest = (clientSocket, request, parent) => clientSocket.send({ type: 'request.submit', sessionId, requestId: request.id, request, parent });
   const malformed = structuredClone(authorizedRequest);
   malformed.selection.page.path = '/sample-private-path';
   sendRequest(first, malformed);
@@ -216,7 +248,11 @@ test('real stdio MCP and loopback WebSocket pair, exchange, resume and fall back
   sendRequest(first, { ...authorizedRequest, question: 'Edited without a new request ID' });
   assert.equal((await first.next('error')).code, 'REQUEST_CONFLICT');
 
-  const params = { ...ids, answerId: 'answer-01', answer: verifiedAnswer, interaction: { choices: [{ choiceId: 'anchor', zh: '同页锚点链接' }] } };
+  const interaction = {
+    choices: [{ choiceId: 'anchor', zh: '同页锚点链接' }],
+    followUp: { followUpId: 'behavior', question: '点击后跳到同一页的小节，还是打开一个新页面？' },
+  };
+  const params = { ...ids, answerId: 'answer-01', answer: verifiedAnswer, interaction };
   const invalid = await call('send_answer', { ...params, answer: { ...verifiedAnswer, explanation: undefined } });
   assert.equal(invalid.isError, true);
   const wrongId = await call('send_answer', { ...params, answer: { ...verifiedAnswer, requestId: defaultRequest.id } });
@@ -230,14 +266,52 @@ test('real stdio MCP and loopback WebSocket pair, exchange, resume and fall back
   assert.equal((await call('wait_for_selection', { timeoutMs: 0 })).structuredContent.state, 'browser_offline');
   assert.equal((await call('send_answer', params)).structuredContent.delivery, 'pending');
 
+  const legacy = browser();
+  await once(legacy.socket, 'open');
+  legacy.send({ type: 'hello', resumeToken });
+  assert.deepEqual((await legacy.next('hello.ok')).capabilities, []);
+  const basic = await legacy.next('answer.ready');
+  assert.deepEqual(basic.answer, verifiedAnswer);
+  assert.equal(Object.hasOwn(basic, 'interaction'), false);
+  legacy.socket.close();
+  await once(legacy.socket, 'close');
+  assert.equal((await call('wait_for_selection', { timeoutMs: 0 })).structuredContent.state, 'browser_offline');
+
+  const partial = browser();
+  await once(partial.socket, 'open');
+  partial.send({ type: 'hello', resumeToken, capabilities: ['choices'] });
+  assert.deepEqual((await partial.next('hello.ok')).capabilities, ['choices']);
+  assert.deepEqual((await partial.next('answer.ready')).interaction, { choices: interaction.choices });
+
+  const parent = { requestId: ids.requestId, answerId: params.answerId };
+  const choiceRequest = { ...authorizedRequest, id: 'req-20261227-900', question: '我选了同页锚点链接，请核对。' };
+  const followUpRequest = { ...authorizedRequest, id: 'req-20261227-901', question: '追问：点击后去哪？我的回答：跳到同一页的小节。' };
+  for (const request of [choiceRequest, followUpRequest]) {
+    request.selection = structuredClone(request.selection);
+    delete request.selection.page.title;
+    delete request.selection.target.textExcerpt;
+    request.selection.target.nameHint = null;
+    request.selection.target.nameSource = null;
+    for (const ancestor of request.selection.ancestors) delete ancestor.textExcerpt;
+    request.privacyFlags = { containsPageText: false, containsTitle: false, userEdited: true };
+  }
+  const followUpParent = { ...parent, followUpId: 'behavior' };
+  sendRequest(partial, followUpRequest, followUpParent);
+  assert.equal((await partial.next('error')).code, 'CAPABILITY_UNAVAILABLE');
+  partial.socket.close();
+  await once(partial.socket, 'close');
+  assert.equal((await call('wait_for_selection', { timeoutMs: 0 })).structuredContent.state, 'browser_offline');
+
   const resumed = browser();
   await once(resumed.socket, 'open');
-  resumed.send({ type: 'hello', resumeToken });
-  assert.equal((await resumed.next('hello.ok')).sessionId, sessionId);
+  resumed.send({ type: 'hello', resumeToken, capabilities: ['followUp', 'choices'] });
+  const hello = await resumed.next('hello.ok');
+  assert.equal(hello.sessionId, sessionId);
+  assert.deepEqual(hello.capabilities, ['choices', 'followUp']);
   const returned = await resumed.next('answer.ready');
   assert.equal(returned.answerId, params.answerId);
   assert.deepEqual(returned.answer, verifiedAnswer);
-  assert.equal(Object.hasOwn(returned, 'interaction'), false);
+  assert.deepEqual(returned.interaction, interaction);
   resumed.send({ type: 'answer.received', sessionId, requestId: ids.requestId, answerId: params.answerId });
   await resumed.next('request.status', event => event.state === 'answered');
   let repeat = await call('send_answer', params);
@@ -247,6 +321,46 @@ test('real stdio MCP and loopback WebSocket pair, exchange, resume and fall back
   }
   assert.deepEqual(repeat.structuredContent, { state: 'accepted', delivery: 'acknowledged', answerId: params.answerId });
   assert.equal((await call('send_answer', { ...params, answerId: 'answer-02' })).structuredContent.code, 'ANSWER_CONFLICT');
+
+  const choiceParent = { ...parent, choiceId: 'anchor' };
+  for (const [invalidParent, code] of [
+    [parent, 'INVALID_PAYLOAD'],
+    [{ ...choiceParent, followUpId: 'behavior' }, 'INVALID_PAYLOAD'],
+    [{ ...choiceParent, answerId: 'stale-answer' }, 'PARENT_INVALID'],
+    [{ ...choiceParent, requestId: 'req-20261227-999' }, 'PARENT_INVALID'],
+    [{ ...choiceParent, choiceId: 'not-offered' }, 'PARENT_INVALID'],
+    [{ ...followUpParent, followUpId: 'not-offered' }, 'PARENT_INVALID'],
+  ]) {
+    sendRequest(resumed, choiceRequest, invalidParent);
+    const error = await resumed.next('error');
+    assert.equal(error.code, code);
+    assert.equal(error.requestId, choiceRequest.id);
+  }
+  const wrongPage = structuredClone(choiceRequest);
+  wrongPage.selection.page.origin = 'https://example.org';
+  sendRequest(resumed, wrongPage, choiceParent);
+  assert.equal((await resumed.next('error')).code, 'PARENT_INVALID');
+
+  for (const [request, reference] of [[choiceRequest, choiceParent], [followUpRequest, followUpParent]]) {
+    sendRequest(resumed, request, reference);
+    await resumed.next('request.status', event => event.requestId === request.id && event.state === 'queued');
+    sendRequest(resumed, request, reference);
+    await resumed.next('request.status', event => event.requestId === request.id && event.state === 'queued');
+    const child = (await call('wait_for_selection', { timeoutMs: 0 })).structuredContent;
+    const childIds = { requestId: child.requestId, claimId: child.claimId };
+    assert.deepEqual(child.request, request);
+    assert.deepEqual(child.parent, reference);
+    assert.deepEqual(child.capabilities, ['choices', 'followUp']);
+    assert.deepEqual((await call('read_selection', childIds)).structuredContent.parent, reference);
+    const childAnswer = { ...childIds, answerId: `answer-${request.id}`, answer: { ...verifiedAnswer, requestId: request.id } };
+    assert.equal((await call('send_answer', childAnswer)).structuredContent.delivery, 'pending');
+    const reply = await resumed.next('answer.ready', event => event.requestId === request.id);
+    assert.deepEqual(reply.answer, childAnswer.answer);
+    assert.equal(Object.hasOwn(reply, 'interaction'), false);
+    resumed.send({ type: 'answer.received', sessionId, requestId: request.id, answerId: reply.answerId });
+    for (let i = 0; i < 2; i++) await resumed.next('request.status', event => event.requestId === request.id && event.state === 'answered');
+    assert.equal((await call('send_answer', childAnswer)).structuredContent.delivery, 'acknowledged');
+  }
 
   sendRequest(resumed, defaultRequest);
   await resumed.next('request.status', event => event.requestId === defaultRequest.id && event.state === 'queued');

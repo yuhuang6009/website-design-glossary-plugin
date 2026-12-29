@@ -48,11 +48,13 @@ node bridge/run.mjs --stop-daemon    # 显式停止本地桥并清除队列、�
 
 | 工具 | 最小参数 | 结果 |
 | --- | --- | --- |
-| `wait_for_selection` | `{ "timeoutMs": 20000 }`，传 `0` 可立即检查 | `claimed`（含快照与租约）、`timeout` 或 `browser_offline` |
-| `read_selection` | `requestId`、`claimId` | 读取同一份脱敏快照并续租 |
-| `send_answer` | `requestId`、`claimId`、`answerId`、`answer` | `accepted` 和 `pending` / `acknowledged` 两种送达状态，也可返回可修正的校验错误 |
+| `wait_for_selection` | `{ "timeoutMs": 20000 }`，传 `0` 可立即检查 | `claimed`（含快照、租约、当前 `capabilities` 和可选 `parent`）、`timeout` 或 `browser_offline` |
+| `read_selection` | `requestId`、`claimId` | 读取同一份脱敏快照及交互上下文并续租 |
+| `send_answer` | `requestId`、`claimId`、`answerId`、`answer`、可选 `interaction` | `accepted` 和 `pending` / `acknowledged` 两种送达状态，也可返回可修正的校验错误 |
 
-MCP 成功结果同时提供 `structuredContent` 和文本 JSON。等待默认 20 秒，最长 30 秒。领取默认 120 秒，请求在 10 分钟内有效。断线等待回 `browser_offline`；过期领取、错请求 ID、不同答案重复提交均返回错误。MVP 拒绝快照中的本地字段（包括 `page.path`），核对标题和文字授权标志，拒绝含查询段的 hash 路由，并重新验证答复的所有必填字段。有范围的建议词还必须与选区的站点和路由一致。扩展仍负责从原页面生成脱敏快照。`choices` / `followUp` 的输入形状已预留，首轮握手公布空能力，浏览器答复只带 v0.1 内层 `AgentAnswer`。
+MCP 成功结果同时提供 `structuredContent` 和文本 JSON。等待默认 20 秒，最长 30 秒。领取默认 120 秒，请求在 10 分钟内有效。断线等待回 `browser_offline`。过期领取、错请求 ID、不同答案重复提交均返回错误。桥拒绝快照中的本地字段（包括 `page.path`），核对标题和文字授权标志，拒绝含查询段的 hash 路由，并重新验证答复的所有必填字段。有范围的建议词还必须与选区的站点和路由一致。扩展负责从原页面生成脱敏快照。
+
+支持交互的扩展在 `hello` 声明 `choices` 和 `followUp` 中它能处理的能力。`hello.ok` 返回双方的交集，桥据此发送或重放 `interaction`。旧扩展仍收到完整的基础 `AgentAnswer`。第二轮提交时把 `parent` 放在 WebSocket 信封中，详见[第二轮语义与校验](../07-Codex-v0.2-Agent桥接草案.md#6-候选与追问的第二轮)。
 
 ## 独立验证
 

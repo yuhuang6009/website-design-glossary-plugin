@@ -2,7 +2,10 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
-import { BRIDGE_VERSION, BridgeError, HOST, MAX_FRAME_BYTES, SOCKET_PATH, browserMessage, requestId as requestIdSchema, validated } from './protocol.mjs';
+import {
+  BRIDGE_VERSION, BridgeError, HOST, INTERACTION_CAPABILITIES, MAX_FRAME_BYTES, SOCKET_PATH,
+  browserMessage, requestId as requestIdSchema, validated,
+} from './protocol.mjs';
 import { SelectionQueue } from './queue.mjs';
 
 const PAIR_TTL_MS = 10 * 60_000;
@@ -41,12 +44,13 @@ export async function startWebSocketBridge({ port, extensionId, onPair = () => {
   sockets.on('connection', socket => {
     const deadline = setTimeout(() => socket.close(1008, 'Pairing timed out'), 3000);
     const send = event => {
-      if (socket.readyState !== WebSocket.OPEN) return;
+      if (socket.readyState !== WebSocket.OPEN) return false;
       if (socket.bufferedAmount > MAX_FRAME_BYTES * 4) {
         socket.terminate();
-        return;
+        return false;
       }
       socket.send(JSON.stringify(event), () => {});
+      return true;
     };
 
     socket.on('error', () => socket.terminate());
@@ -91,8 +95,9 @@ export async function startWebSocketBridge({ port, extensionId, onPair = () => {
           currentSocket = socket;
           disconnectedAt = null;
           clearTimeout(deadline);
-          send({ bridgeVersion: BRIDGE_VERSION, type: 'hello.ok', sessionId: queue.sessionId, resumeToken, capabilities: [] });
-          queue.connect(send);
+          const capabilities = INTERACTION_CAPABILITIES.filter(name => message.capabilities?.includes(name));
+          send({ bridgeVersion: BRIDGE_VERSION, type: 'hello.ok', sessionId: queue.sessionId, resumeToken, capabilities });
+          queue.connect(send, capabilities);
         } else if (message.type === 'hello' || message.sessionId !== queue.sessionId) {
           throw new BridgeError('SESSION_MISMATCH', 'The message must belong to the paired session');
         } else if (message.type === 'ping') {
