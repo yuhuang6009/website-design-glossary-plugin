@@ -5,6 +5,7 @@ export const HOST = '127.0.0.1';
 export const DEFAULT_PORT = 17321;
 export const SOCKET_PATH = '/';
 export const MAX_FRAME_BYTES = 64 * 1024;
+export const INTERACTION_CAPABILITIES = ['choices', 'followUp'];
 
 const version = z.literal('0.1');
 const timestamp = z.iso.datetime({ offset: true });
@@ -145,14 +146,18 @@ const interaction = z.strictObject({
   })).min(1).max(3).refine(choices => new Set(choices.map(choice => choice.choiceId)).size === choices.length).optional(),
   followUp: z.strictObject({ followUpId: opaqueId, question: sentence, actionLabel: label.optional() }).optional(),
 });
-const parent = z.strictObject({ requestId, answerId: opaqueId, choiceId: opaqueId.optional(), followUpId: opaqueId.optional() });
+const parent = z.strictObject({
+  requestId, answerId: opaqueId, choiceId: opaqueId.optional(), followUpId: opaqueId.optional(),
+}).refine(value => Boolean(value.choiceId) !== Boolean(value.followUpId), {
+  message: 'A parent must identify exactly one choice or follow-up',
+});
 const base = { bridgeVersion: z.literal(BRIDGE_VERSION) };
 const requestEnvelope = { ...base, sessionId: opaqueId, requestId };
 
 export const browserMessage = z.discriminatedUnion('type', [
   z.strictObject({
     ...base, type: z.literal('hello'), pairingToken: token.optional(), resumeToken: token.optional(),
-    capabilities: z.array(z.enum(['choices', 'followUp'])).max(2).optional(),
+    capabilities: z.array(z.enum(INTERACTION_CAPABILITIES)).max(2).optional(),
   }),
   z.strictObject({ ...requestEnvelope, type: z.literal('request.submit'), request: agentRequest, parent: parent.optional() }),
   z.strictObject({ ...requestEnvelope, type: z.literal('request.cancel') }),

@@ -12,12 +12,14 @@ export class SelectionQueue {
     this.sessionId = randomUUID();
     this.entries = new Map();
     this.send = null;
+    this.capabilities = [];
     this.waiter = null;
   }
 
-  connect(send) {
+  connect(send, capabilities = []) {
     this.sweep();
     this.send = send;
+    this.capabilities = capabilities;
     for (const entry of this.entries.values()) {
       this.sendStatus(entry);
       if (entry.state === 'answered' && !entry.acknowledged) this.deliver(entry);
@@ -26,6 +28,7 @@ export class SelectionQueue {
 
   disconnect() {
     this.send = null;
+    this.capabilities = [];
     this.waiter?.finish({ state: 'browser_offline' });
   }
 
@@ -46,6 +49,7 @@ export class SelectionQueue {
         if (previous.state === 'answered' && !previous.acknowledged) this.deliver(previous);
         return;
       }
+      if (parent) this.validateParent(parent, request.selection.page);
       if (this.entries.size >= MAX_ENTRIES) throw new BridgeError('QUEUE_FULL', 'The local bridge queue is full');
       const entry = { request, parent, signature, state: 'queued', expiresAt: this.now() + this.requestTtlMs };
       this.entries.set(requestId, entry);
@@ -119,13 +123,16 @@ export class SelectionQueue {
     if ((scope?.site !== undefined && scope.site !== page.siteId) || (scope?.route !== undefined && scope.route !== page.hashRoute)) {
       throw new BridgeError('INVALID_PAYLOAD', 'Proposed term scope must match the claimed selection');
     }
-    const message = { bridgeVersion: BRIDGE_VERSION, type: 'answer.ready', sessionId: this.sessionId, requestId, answerId, answer };
+    const message = {
+      bridgeVersion: BRIDGE_VERSION, type: 'answer.ready', sessionId: this.sessionId, requestId, answerId, answer, interaction,
+    };
     if (Buffer.byteLength(JSON.stringify(message)) > MAX_FRAME_BYTES) {
       throw new BridgeError('INVALID_PAYLOAD', 'Answer exceeds the WebSocket size limit');
     }
     entry.answerId = answerId;
     entry.answerSignature = signature;
     entry.answerMessage = message;
+    entry.offeredCapabilities = new Set();
     entry.acknowledged = false;
     this.complete(entry, 'answered');
     this.deliver(entry);
@@ -152,6 +159,22 @@ export class SelectionQueue {
     const entry = this.entries.get(requestId);
     if (!entry) throw new BridgeError('REQUEST_CLOSED', 'The request is no longer available');
     return entry;
+  }
+
+  validateParent(parent, page) {
+    const capability = parent.choiceId ? 'choices' : 'followUp';
+    if (!this.capabilities.includes(capability)) {
+      throw new BridgeError('CAPABILITY_UNAVAILABLE', 'The browser did not negotiate this interaction');
+    }
+    const entry = this.entries.get(parent.requestId);
+    if (entry?.state !== 'answered' || entry.answerId !== parent.answerId || !entry.offeredCapabilities.has(capability)) {
+      throw new BridgeError('PARENT_INVALID', 'The parent answer is unavailable for this interaction');
+    }
+    const originalPage = entry.request.selection.page;
+    const samePage = page.origin === originalPage.origin && page.siteId === originalPage.siteId && page.hashRoute === originalPage.hashRoute;
+    const { choices, followUp } = entry.answerMessage.interaction;
+    const matches = parent.choiceId ? choices?.some(choice => choice.choiceId === parent.choiceId) : followUp?.followUpId === parent.followUpId;
+    if (!samePage || !matches) throw new BridgeError('PARENT_INVALID', 'The interaction does not match the parent answer or page');
   }
 
   requireClaim(entry, claimId) {
@@ -206,13 +229,19 @@ export class SelectionQueue {
   }
 
   deliver(entry) {
-    this.send?.(entry.answerMessage);
+    if (!this.send) return;
+    const { interaction, ...message } = entry.answerMessage;
+    const visible = Object.fromEntries(this.capabilities.filter(name => interaction?.[name]).map(name => [name, interaction[name]]));
+    const offered = Object.keys(visible);
+    if (offered.length) message.interaction = visible;
+    if (this.send(message) === false) return;
+    for (const name of offered) entry.offeredCapabilities.add(name);
   }
 
   claimResult(entry) {
     return {
       state: 'claimed', sessionId: this.sessionId, requestId: entry.request.id, claimId: entry.claimId,
-      leaseExpiresAt: new Date(entry.leaseExpiresAt).toISOString(), request: entry.request,
+      leaseExpiresAt: new Date(entry.leaseExpiresAt).toISOString(), request: entry.request, capabilities: this.capabilities,
       ...(entry.parent === undefined ? {} : { parent: entry.parent }),
     };
   }
