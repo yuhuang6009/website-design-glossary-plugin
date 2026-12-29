@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>术语透镜 · Create 模板工作台</title>
+<link rel="stylesheet" href="create.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="back" href="../options.html">← 本地词条</a>
+    <span class="sep">/</span>
+    <strong>Create 模板工作台</strong>
+    <span id="docBadge" class="doc-badge" hidden></span>
+  </div>
+</header>
+
+<main class="app">
+  <section id="pickerView" class="picker-view" aria-label="选择模板">
+    <div class="picker-intro">
+      <h1>从一个模板开始</h1>
+      <p>选一个模板，在画布里编辑区块和布局，预览并导出可独立打开的 HTML。草稿只保存在本机浏览器。</p>
+      <div class="picker-tools">
+        <label class="btn">导入草稿 JSON<input type="file" id="pickerImportInput" accept="application/json,.json" hidden></label>
+      </div>
+    </div>
+    <div id="templateCards" class="template-cards"></div>
+    <div id="pickerStatus" class="status-line" role="status" hidden></div>
+  </section>
+
+  <section id="editorView" class="editor-view" hidden>
+    <div id="toolbar" class="toolbar" role="toolbar" aria-label="编辑工具栏">
+      <div class="tool-group">
+        <span class="tool-label">视图</span>
+        <button type="button" class="tb-btn" data-action="view-example">示例</button>
+        <button type="button" class="tb-btn" data-action="view-wireframe">线框</button>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">宽度</span>
+        <button type="button" class="tb-btn" data-width="1440">桌面 1440</button>
+        <button type="button" class="tb-btn" data-width="768">平板 768</button>
+        <button type="button" class="tb-btn" data-width="390">手机 390</button>
+        <label class="width-custom">自定义 <input type="number" id="customWidth" min="320" max="1600" step="1" aria-label="自定义预览宽度（像素）"> px</label>
+      </div>
+      <div class="tool-group">
+        <button type="button" class="tb-btn" data-action="undo" id="undoBtn">撤销</button>
+        <button type="button" class="tb-btn" data-action="redo" id="redoBtn">重做</button>
+      </div>
+      <div class="tool-group right">
+        <button type="button" class="btn primary" data-action="preview">预览网页</button>
+        <button type="button" class="btn" data-action="export-html">导出 HTML</button>
+        <button type="button" class="btn" data-action="export-draft">导出草稿</button>
+        <label class="btn">导入草稿<input type="file" id="editorImportInput" accept="application/json,.json" hidden></label>
+        <button type="button" class="btn" data-action="reset-example">从示例重置</button>
+        <button type="button" class="btn" data-action="back">返回模板</button>
+      </div>
+    </div>
+    <div id="editorStatus" class="editor-status" role="status" hidden></div>
+    <div class="workspace">
+      <div class="canvas-column">
+        <div class="canvas-stage" id="canvasStage">
+          <div class="canvas-scaler" id="canvasScaler">
+            <iframe id="canvasIframe" title="模板编辑画布"></iframe>
+          </div>
+        </div>
+        <p class="canvas-hint" id="canvasHint"></p>
+      </div>
+      <aside class="inspector" id="inspector" aria-label="区块面板"></aside>
+    </div>
+  </section>
+</main>
+
+<div id="previewOverlay" class="preview-overlay" hidden>
+  <div class="preview-head">
+    <strong id="previewTitle">预览网页</strong>
+    <button type="button" class="btn" id="previewClose">关闭预览 (Esc)</button>
+  </div>
+  <div class="preview-stage" id="previewStage">
+    <div class="canvas-scaler" id="previewScaler">
+      <iframe id="previewIframe" title="网页预览"></iframe>
+    </div>
+  </div>
+</div>
+
+<div id="lockOverlay" class="lock-overlay" hidden>
+  <div class="lock-card">
+    <h2>已有 Create 工作台在另一个标签页打开</h2>
+    <p>为避免两个页面同时写同一份草稿，请先聚焦或关闭已打开的工作台。关闭后点击下方按钮重试。</p>
+    <button type="button" class="btn primary" id="lockRetry">重新检查</button>
+  </div>
+</div>
+
+<script src="src/templates.js"></script>
+<script src="src/model.js"></script>
+<script src="src/render.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

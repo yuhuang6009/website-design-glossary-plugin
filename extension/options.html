@@ -53,6 +53,10 @@ body { margin: 0; background: #f1f5f9; color: #0f172a; font: 14px/1.6 ui-sans-se
 .binding-loc { font-size: 12px; color: #334155; word-break: break-word; }
 .binding-anchor { font-size: 11.5px; color: #64748b; word-break: break-word; }
 .bindings-empty { font-size: 12px; color: #94a3b8; }
+.create-entry { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; }
+.create-entry h2 { margin: 0; font-size: 16px; }
+.create-entry p { margin: 4px 0 0; color: #64748b; font-size: 13px; }
+.create-entry a.btn { text-decoration: none; }
 </style>
 </head>
 <body>
@@ -62,7 +66,15 @@ body { margin: 0; background: #f1f5f9; color: #0f172a; font: 14px/1.6 ui-sans-se
     <p class="sub">已采用的词条和页面绑定只保存在本机浏览器存储中，不会上传；删除、导入和导出都只影响当前浏览器。</p>
   </header>
 
-  <section class="card toolbar">
+  <section class="card create-entry">
+    <div>
+      <h2>Create 模板工作台</h2>
+      <p>从个人主页模板开始：选模板、编辑区块和布局、预览网页并导出独立 HTML。已有网页上的 Live 点选仍从工具栏图标进入。</p>
+    </div>
+    <a class="btn primary" href="create/index.html">打开 Create 工作台</a>
+  </section>
+
+  <section class="card toolbar" style="margin-top:16px">
     <div class="stats" id="stats">正在读取…</div>
     <div class="actions">
       <button type="button" class="btn primary" id="exportBtn">导出 JSON 备份</button>

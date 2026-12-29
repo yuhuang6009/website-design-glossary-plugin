@@ -16,6 +16,7 @@
 - 内置 34 条术语（26 条通用 + 8 条作者站点项目词）；其他网站上的通用元素（按钮、链接、输入框、标签页、卡片、Canvas、侧边栏导航、面包屑、分页、组合框等）也能按规则识别，没把握时显示 `?` 并列出候选。
 - 可选实时 Agent：把当前选区通过本地桥发给 Codex，Codex 回传判断与建议词条，你在面板上点「采用 / 忽略」；新词条只存在你的浏览器本地。
 - 本地词条管理：面板底部「管理本地词条」（或扩展详情 → 扩展选项）可查看/删除已采用词条与页面绑定，并导出/导入 JSON 备份。
+- Create 模板工作台（个人主页首版）：在扩展选项页点「打开 Create 工作台」，选个人主页模板 → 在画布里编辑区块/比例/作品网格 → 预览网页、导出独立 HTML 或 JSON 草稿；草稿自动保存在本机浏览器。
 - 不想接 Agent 时，可复制脱敏请求（Markdown / JSON）给任意 Agent，再粘贴 Agent 返回的答案 JSON 采用。
 
 ### 环境要求
@@ -93,7 +94,7 @@
 - 目前通过「加载已解压的扩展程序」安装，尚未上架 Edge / Chrome 扩展商店。
 - 词库以通用词和作者站点项目词为主；没有专门规则的其他站点会显示元素语义或 `?`，可用实时 Agent 查证后本地采用。
 - 实时模式需要先在 Codex 会话中开启待命（`dtl live on`）；未开启时请求会按队列等待，仍可用复制请求兜底。
-- Create 模板模式与 Imitate 暂未实现。Create 已有[首版实现规格](create-research/Create-实现规格.md)。
+- Create 首版已可试用（个人主页：选模板、编辑、预览、导出 HTML/草稿）；阅读页复用画布、`create-request/1` / `create-answer/1` 的 Agent 建议流程待接入。Imitate 暂未实现。规格见 [Create-实现规格](create-research/Create-实现规格.md)。
 
 ---
 
@@ -122,6 +123,7 @@
 | v0.2 daemon 多代理 + 真实 Edge 复验 | Claude | ✅ 短命代理关闭后 daemon 存活、第二个代理接入同一 PID；真实 Edge 面板完整流程重跑通过（`DAEMON REAL BRIDGE EDGE E2E ALL PASSED`） |
 | v0.3 本地词条管理 + choices/followUp 第二轮 | Claude / Codex | ✅ 本地词条管理 options 页（查看/删除词条与绑定、导出/导入 JSON 备份、storage 同步）；Codex 桥侧 `eee501a` 按能力透传 `interaction` 并校验 `parent` 归属（bridge 测试 4/4）；假桥 E2E + 真实桥 daemon/MCP/真实 Edge 第二轮 E2E 通过（`REAL BRIDGE + REAL EDGE SECOND-ROUND E2E PASSED`） |
 | 高频词条与规则接入 | Claude / Codex | ✅ 按用户确认新增 `sidebar-navigation`、`breadcrumb`、`pagination`、`combobox`（词库 34 条），补 `accordion`、`card` 通用规则和本地证据字段（不进入导出）；rules 单测与真实 DOM E2E 通过 |
+| Create 首版原型（个人主页） | Claude | ✅ `extension/create/`：选模板、示例/线框画布、白名单字段与列表编辑、首屏比例拖动/键盘/按钮、作品网格 2/3 列、撤销重做、预览、导出独立 HTML/草稿、导入草稿、草稿持久化、单写者提示；create 单测与真实 Edge E2E（含鼠标拖动边界）通过；模板数据与 Agent 校验待接入 Codex 交付 |
 | Codex 连续 Live 待命 | Codex | [`dtl-live` Skill](.agents/skills/dtl-live/SKILL.md) 与[使用及验证](agent-workflow/live.md) |
 
 ## 文件
