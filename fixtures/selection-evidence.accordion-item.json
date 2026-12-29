@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.2.0",
+    "capturedAt": "2026-12-29T10:00:00Z",
+    "depth": 0
+  },
+  "page": {
+    "origin": "https://example.com",
+    "path": "/sample/",
+    "hashRoute": null,
+    "siteId": null,
+    "title": "Sample page"
+  },
+  "target": {
+    "tag": "button",
+    "explicitRole": null,
+    "implicitRole": "button",
+    "nameHint": "什么是术语透镜？",
+    "nameSource": "text",
+    "textExcerpt": "什么是术语透镜？",
+    "id": null,
+    "classes": [
+      "faq-question"
+    ],
+    "rect": {
+      "x": 100,
+      "y": 100,
+      "width": 240,
+      "height": 40
+    },
+    "attrs": {
+      "type": "button",
+      "ariaExpanded": false,
+      "ariaControls": true
+    }
+  },
+  "ancestors": [
+    {
+      "tag": "div",
+      "role": null,
+      "classes": [
+        "faq"
+      ],
+      "siblingCount": 0,
+      "directButtonCount": 3,
+      "expandedButtonCount": 3
+    },
+    {
+      "tag": "section",
+      "role": null,
+      "classes": [
+        "faq-section"
+      ],
+      "siblingCount": 1,
+      "directButtonCount": 1,
+      "expandedButtonCount": 0
+    }
+  ],
+  "facts": {
+    "isFocusable": true,
+    "hasHref": false,
+    "siblingCount": 2,
+    "inSvg": false,
+    "boundary": null,
+    "landmark": null
+  },
+  "designDecision": "recognized",
+  "candidates": [
+    {
+      "termId": "accordion",
+      "kind": "design-pattern",
+      "labelZh": "手风琴",
+      "labelEn": "Accordion",
+      "confidence": "high",
+      "reason": "按钮位于包含多个 aria-expanded 按钮的容器内，符合手风琴的一项。",
+      "evidenceRefs": [
+        "target.attrs.ariaExpanded",
+        "target.attrs.ariaControls",
+        "ancestors[].expandedButtonCount>=2",
+        "rule:accordion-group"
+      ],
+      "scope": "generic"
+    },
+    {
+      "termId": "button",
+      "kind": "element-semantics",
+      "labelZh": "按钮",
+      "labelEn": "Button",
+      "confidence": "high",
+      "reason": "原生 <button>，隐式 role = button。",
+      "evidenceRefs": [
+        "target.tag:button"
+      ]
+    }
+  ]
+}

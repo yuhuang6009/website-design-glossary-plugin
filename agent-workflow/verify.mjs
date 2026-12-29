@@ -36,8 +36,8 @@ function validateTerm(term, status) {
   }
 }
 
-test('catalog contains 20–30 unique v0.1 builtin entries with sources', () => {
-  assert.ok(terms.length >= 20 && terms.length <= 30);
+test('catalog contains 20–40 unique v0.1 builtin entries with sources', () => {
+  assert.ok(terms.length >= 20 && terms.length <= 40);
   assert.equal(new Set(terms.map(term => term.id)).size, terms.length);
   for (const term of terms) validateTerm(term, 'builtin');
 });

@@ -1,6 +1,6 @@
 # 网站设计术语插件 · Design Term Lens
 
-在真实网页上指到元素 → 看懂它的中英文设计术语、证据，以及怎么用一句话跟 Agent 说。仓库包含 Edge/Chrome MV3 扩展、本地 Agent 桥（Codex MCP + 常驻 daemon）、30 条术语词库、`dtl-live` 待命 Skill，以及与 Codex 协同构建的过程记录。
+在真实网页上指到元素 → 看懂它的中英文设计术语、证据，以及怎么用一句话跟 Agent 说。仓库包含 Edge/Chrome MV3 扩展、本地 Agent 桥（Codex MCP + 常驻 daemon）、34 条术语词库、`dtl-live` 待命 Skill，以及与 Codex 协同构建的过程记录。
 
 - GitHub 仓库：https://github.com/yuhuang6009/website-design-glossary-plugin
 - 网站设计术语手册：https://github.com/yuhuang6009/website-design-glossary
@@ -13,7 +13,7 @@
 ### 它能做什么
 
 - 在任意网页上点选元素，显示中英文术语、定义、为什么这么叫、容易混淆的概念、证据与「一句话跟 Agent 说」；`↑ 父级 / ↓ 子级` 可切到容器/子元素。
-- 内置 30 条术语（22 条通用 + 8 条作者站点项目词）；其他网站上的通用元素（按钮、链接、输入框、标签页、卡片、Canvas 等）也能按规则识别，没把握时显示 `?` 并列出候选。
+- 内置 34 条术语（26 条通用 + 8 条作者站点项目词）；其他网站上的通用元素（按钮、链接、输入框、标签页、卡片、Canvas、侧边栏导航、面包屑、分页、组合框等）也能按规则识别，没把握时显示 `?` 并列出候选。
 - 可选实时 Agent：把当前选区通过本地桥发给 Codex，Codex 回传判断与建议词条，你在面板上点「采用 / 忽略」；新词条只存在你的浏览器本地。
 - 本地词条管理：面板底部「管理本地词条」（或扩展详情 → 扩展选项）可查看/删除已采用词条与页面绑定，并导出/导入 JSON 备份。
 - 不想接 Agent 时，可复制脱敏请求（Markdown / JSON）给任意 Agent，再粘贴 Agent 返回的答案 JSON 采用。
@@ -120,7 +120,8 @@
 | v0.2 扩展桥客户端 + 实时面板 | Claude | ✅ `bridge.js` + background + 面板实时状态 / 答案 / 取消 / 重连 / 复制兜底；单测 + 模拟桥 E2E 通过（见 [08](08-Claude-v0.2扩展侧实现.md)） |
 | v0.2 真实桥联调验收 | Claude | ✅ 真实 Edge 面板 ↔ 真实 `bridge/run.mjs`：配对、MCP 领取 / 回读 / 回传、回执 acknowledged、采用、取消后 `REQUEST_CLOSED`、断线 `browser_offline` + 复制兜底（`REAL BRIDGE EDGE E2E ALL PASSED`） |
 | v0.2 daemon 多代理 + 真实 Edge 复验 | Claude | ✅ 短命代理关闭后 daemon 存活、第二个代理接入同一 PID；真实 Edge 面板完整流程重跑通过（`DAEMON REAL BRIDGE EDGE E2E ALL PASSED`） |
-| v0.3 本地词条管理 + choices/followUp 第二轮 | Claude / Codex | ✅ 本地词条管理 options 页（查看/删除词条与绑定、导出/导入 JSON 备份、storage 同步）；Codex 桥侧 `eee501a` 按能力透传 `interaction` 并校验 `parent` 归属（bridge 测试 4/4）；假桥 E2E + 真实桥 daemon/MCP/真实 Edge 第二轮 E2E 通过（`REAL BRIDGE + REAL EDGE SECOND-ROUND E2E PASSED`）；高频词条样例 `terms/高频识别样例.md` 待接入 |
+| v0.3 本地词条管理 + choices/followUp 第二轮 | Claude / Codex | ✅ 本地词条管理 options 页（查看/删除词条与绑定、导出/导入 JSON 备份、storage 同步）；Codex 桥侧 `eee501a` 按能力透传 `interaction` 并校验 `parent` 归属（bridge 测试 4/4）；假桥 E2E + 真实桥 daemon/MCP/真实 Edge 第二轮 E2E 通过（`REAL BRIDGE + REAL EDGE SECOND-ROUND E2E PASSED`） |
+| 高频词条与规则接入 | Claude / Codex | ✅ 按用户确认新增 `sidebar-navigation`、`breadcrumb`、`pagination`、`combobox`（词库 34 条），补 `accordion`、`card` 通用规则和本地证据字段（不进入导出）；rules 单测与真实 DOM E2E 通过 |
 | Codex 连续 Live 待命 | Codex | [`dtl-live` Skill](.agents/skills/dtl-live/SKILL.md) 与[使用及验证](agent-workflow/live.md) |
 
 ## 文件

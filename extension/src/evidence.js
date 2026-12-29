@@ -195,6 +195,42 @@
     return null;
   }
 
+  function quickName(el) {
+    const aria = norm(el.getAttribute('aria-label'));
+    if (aria) return cut(aria, 40);
+    return cut(norm(el.textContent || ''), 40);
+  }
+
+  function descendantFacts(el) {
+    const out = { navCount: 0, expandedButtonCount: 0, headingCount: 0, linkCount: 0, buttonCount: 0, hasAriaCurrent: false, hints: [] };
+    const stack = [];
+    const rootKids = el.children || [];
+    for (let i = rootKids.length - 1; i >= 0; i--) stack.push(rootKids[i]);
+    let budget = 250;
+    while (stack.length && budget > 0) {
+      const node = stack.pop();
+      budget -= 1;
+      if (!node || node.nodeType !== 1) continue;
+      const tag = node.tagName.toLowerCase();
+      const role = explicitRoleOf(node);
+      if (tag === 'nav' || role === 'navigation') out.navCount += 1;
+      if (/^h[1-6]$/.test(tag) || role === 'heading') out.headingCount += 1;
+      const link = (tag === 'a' && node.hasAttribute('href')) || role === 'link';
+      const button = isButtonLike(node);
+      if (link) out.linkCount += 1;
+      if (button) out.buttonCount += 1;
+      if (button && node.hasAttribute('aria-expanded')) out.expandedButtonCount += 1;
+      if (node.hasAttribute('aria-current') && (node.getAttribute('aria-current') || '').toLowerCase() !== 'false') out.hasAriaCurrent = true;
+      if ((link || button) && out.hints.length < 8) {
+        const hint = quickName(node);
+        if (hint && !out.hints.includes(hint)) out.hints.push(hint);
+      }
+      const kids = node.children || [];
+      for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
+    }
+    return out;
+  }
+
   function buildEvidence(el, depth = 0) {
     if (!el || el.nodeType !== 1) return null;
     const page = DTL.resolvePage(window.location, document.title);
@@ -230,6 +266,7 @@
         classes: classesOf(n),
         siblingCount: n.parentElement ? n.parentElement.children.length - 1 : 0,
         directButtonCount: kids.filter(isButtonLike).length,
+        expandedButtonCount: kids.filter(c => isButtonLike(c) && c.hasAttribute('aria-expanded')).length,
       });
     }
 
@@ -256,6 +293,30 @@
         .slice(0, 6);
       if (hints.length) facts.childNameHints = hints;
     }
+
+    const hp = el.getAttribute('aria-haspopup');
+    if (hp !== null) facts.ariaHaspopup = hp.trim().toLowerCase() || 'true';
+
+    const parentKids = el.parentElement ? Array.from(el.parentElement.children) : [];
+    const siblingEls = parentKids.filter(c => c !== el);
+    if (siblingEls.length) {
+      const sameTag = siblingEls.filter(c => c.tagName.toLowerCase() === tag).length;
+      if (sameTag) facts.sameTagSiblingCount = sameTag;
+      const ownClasses = classesOf(el);
+      if (ownClasses.length) {
+        const sameClass = siblingEls.filter(c => classesOf(c).some(cl => ownClasses.includes(cl))).length;
+        if (sameClass) facts.sameClassSiblingCount = sameClass;
+      }
+    }
+
+    const desc = descendantFacts(el);
+    if (desc.navCount) facts.descendantNavCount = desc.navCount;
+    if (desc.expandedButtonCount) facts.descendantExpandedButtonCount = desc.expandedButtonCount;
+    if (desc.headingCount) facts.descendantHeadingCount = desc.headingCount;
+    if (desc.linkCount) facts.descendantLinkCount = desc.linkCount;
+    if (desc.buttonCount) facts.descendantButtonCount = desc.buttonCount;
+    if (desc.hasAriaCurrent) facts.hasAriaCurrent = true;
+    if (desc.hints.length) facts.descendantNameHints = desc.hints;
 
     return {
       schemaVersion: '0.1',

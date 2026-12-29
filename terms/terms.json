@@ -178,6 +178,119 @@
   },
   {
     "schemaVersion": "0.1",
+    "id": "sidebar-navigation",
+    "zh": "侧边栏导航",
+    "en": "Side navigation",
+    "aliases": [
+      "侧栏导航",
+      "侧边导航",
+      "sidebar nav"
+    ],
+    "category": "navigation",
+    "definition": "位于页面侧边、集中列出多个栏目或页面入口的导航区域，常见于控制台和内容站点。",
+    "why": "aside / complementary 地标与其中的 nav 导航共同说明它承担侧边导航用途；单看位置或样式不足以确认。",
+    "confusedWith": [
+      {
+        "name": "导航区",
+        "en": "Navigation",
+        "difference": "导航区是通用的导航地标；侧边栏导航特指位于 aside 等侧边容器内、用于栏目跳转的导航。"
+      },
+      {
+        "name": "内容区块",
+        "en": "Section",
+        "difference": "正文旁的文章推荐或补充内容也可能放在 aside，但没有导航链接集合时不算侧边栏导航。"
+      }
+    ],
+    "describeForAgent": "保持控制台左侧边栏导航的栏目顺序，窄屏时折叠成抽屉。",
+    "evidenceRule": "nav / role=navigation 位于 aside 或 role=complementary 内，或 aside 内包含 nav；结合可读区域名与链接集合判断。",
+    "source": [
+      {
+        "title": "WAI-ARIA APG · Complementary landmark",
+        "url": "https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/complementary.html",
+        "type": "standard"
+      },
+      {
+        "title": "MDN · HTML aside",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/aside",
+        "type": "mdn"
+      }
+    ],
+    "status": "builtin"
+  },
+  {
+    "schemaVersion": "0.1",
+    "id": "breadcrumb",
+    "zh": "面包屑导航",
+    "en": "Breadcrumb",
+    "aliases": [
+      "面包屑",
+      "层级导航",
+      "路径导航"
+    ],
+    "category": "navigation",
+    "definition": "按页面层级列出从上级到当前页面路径的一组导航链接，通常最后一项是当前页面。",
+    "why": "带 Breadcrumb 等区域名的 nav、层级链接与当前页标记共同说明它是路径导航，而不是主导航或分页。",
+    "confusedWith": [
+      {
+        "name": "分页导航",
+        "en": "Pagination",
+        "difference": "分页导航在多个结果页之间切换，面包屑导航表示当前页面在站点层级中的位置。"
+      },
+      {
+        "name": "导航区",
+        "en": "Navigation",
+        "difference": "导航区是通用导航地标；面包屑特指层级路径导航。"
+      }
+    ],
+    "describeForAgent": "在文章页顶部保留面包屑导航，显示从栏目到当前页面的路径。",
+    "evidenceRule": "nav 的可读名称匹配 Breadcrumb / 面包屑 / 路径；仅有 aria-current 和多个链接时只给候选，分隔符本身不足以确认。",
+    "source": [
+      {
+        "title": "WAI-ARIA APG · Breadcrumb",
+        "url": "https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/",
+        "type": "standard"
+      }
+    ],
+    "status": "builtin"
+  },
+  {
+    "schemaVersion": "0.1",
+    "id": "pagination",
+    "zh": "分页导航",
+    "en": "Pagination",
+    "aliases": [
+      "分页",
+      "页码导航",
+      "分页器"
+    ],
+    "category": "navigation",
+    "definition": "用于在一组结果页或内容页之间切换的一组链接或按钮，通常标出当前页、页码或上一页/下一页。",
+    "why": "带分页区域名、连续页码和上一页/下一页关系的导航集合能支持判断；章节步骤条与图集翻页只有箭头时保留候选。",
+    "confusedWith": [
+      {
+        "name": "面包屑导航",
+        "en": "Breadcrumb",
+        "difference": "面包屑表示层级路径，分页在并列的结果页之间切换。"
+      },
+      {
+        "name": "标签页（Tabs 模式）",
+        "en": "Tabs pattern",
+        "difference": "标签页在同一个视图内切换面板，分页会加载或跳转到不同页。"
+      }
+    ],
+    "describeForAgent": "底部保留分页导航，显示当前页并让上一页/下一页在移动端可点。",
+    "evidenceRule": "nav 的可读名称匹配 Pagination / 分页，或 nav 内包含多个页码链接并带上一页/下一页或当前页标记；只有前后箭头时仅给候选。",
+    "source": [
+      {
+        "title": "GOV.UK Design System · Pagination",
+        "url": "https://design-system.service.gov.uk/components/pagination/",
+        "type": "design-system"
+      }
+    ],
+    "status": "builtin"
+  },
+  {
+    "schemaVersion": "0.1",
     "id": "section",
     "zh": "内容区块",
     "en": "Section",
@@ -400,6 +513,47 @@
       {
         "title": "MDN · HTML input",
         "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input",
+        "type": "mdn"
+      }
+    ],
+    "status": "builtin"
+  },
+  {
+    "schemaVersion": "0.1",
+    "id": "combobox",
+    "zh": "组合框",
+    "en": "Combobox",
+    "aliases": [
+      "组合输入框",
+      "下拉组合框",
+      "自动补全框"
+    ],
+    "category": "controls",
+    "definition": "把文本输入或选择控件与可展开的选项弹层组合在一起的控件，常用于搜索建议或下拉选择。",
+    "why": "显式 role=combobox 加上弹出状态或弹层关联能说明它可展开选项；普通文本框和样式像下拉的控件不足以确认。",
+    "confusedWith": [
+      {
+        "name": "表单控件",
+        "en": "Form control",
+        "difference": "表单控件是通用输入元素语义；组合框强调可展开的选项弹层。"
+      },
+      {
+        "name": "模态对话框",
+        "en": "Modal dialog",
+        "difference": "组合框的弹层附着在输入控件旁，不是独立模态窗口。"
+      }
+    ],
+    "describeForAgent": "保留搜索建议组合框的 role=combobox 和 aria-expanded 状态，让键盘可以展开并选择建议项。",
+    "evidenceRule": "元素显式声明 role=combobox，并出现 aria-expanded、aria-controls 或 aria-haspopup 等弹层线索；只有 role 时降低置信度，普通输入框不判。",
+    "source": [
+      {
+        "title": "WAI-ARIA APG · Combobox",
+        "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+        "type": "standard"
+      },
+      {
+        "title": "MDN · ARIA combobox role",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/combobox_role",
         "type": "mdn"
       }
     ],

@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.2.0",
+    "capturedAt": "2026-12-29T10:00:00Z",
+    "depth": 0
+  },
+  "page": {
+    "origin": "https://example.com",
+    "path": "/sample/",
+    "hashRoute": null,
+    "siteId": null,
+    "title": "Sample page"
+  },
+  "target": {
+    "tag": "input",
+    "explicitRole": "combobox",
+    "implicitRole": "textbox",
+    "nameHint": "搜索建议",
+    "nameSource": "aria-label",
+    "textExcerpt": "",
+    "id": null,
+    "classes": [
+      "search-input"
+    ],
+    "rect": {
+      "x": 100,
+      "y": 100,
+      "width": 240,
+      "height": 40
+    },
+    "attrs": {
+      "type": "text",
+      "ariaExpanded": false,
+      "ariaControls": true
+    }
+  },
+  "ancestors": [
+    {
+      "tag": "form",
+      "role": "form",
+      "classes": [
+        "search"
+      ],
+      "siblingCount": 0,
+      "directButtonCount": 0,
+      "expandedButtonCount": 0
+    }
+  ],
+  "facts": {
+    "isFocusable": true,
+    "hasHref": false,
+    "siblingCount": 0,
+    "inSvg": false,
+    "boundary": null,
+    "landmark": null,
+    "ariaHaspopup": "listbox"
+  },
+  "designDecision": "recognized",
+  "candidates": [
+    {
+      "termId": "combobox",
+      "kind": "design-pattern",
+      "labelZh": "组合框",
+      "labelEn": "Combobox",
+      "confidence": "high",
+      "reason": "元素显式 role=combobox，并有展开或弹层关联线索。",
+      "evidenceRefs": [
+        "target.explicitRole:combobox",
+        "target.attrs.ariaExpanded",
+        "target.attrs.ariaControls",
+        "facts.ariaHaspopup:listbox",
+        "rule:combobox-role"
+      ],
+      "scope": "generic"
+    },
+    {
+      "termId": "input",
+      "kind": "element-semantics",
+      "labelZh": "表单控件",
+      "labelEn": "Form control",
+      "confidence": "high",
+      "reason": "<input> 表单控件。",
+      "evidenceRefs": [
+        "target.tag:input"
+      ]
+    }
+  ]
+}

@@ -4,6 +4,12 @@
   const SCENES = ['Golden Hour', 'Still Water', 'Deep Woods', 'Quiet Dawn'];
   const SCENE_SET = new Set(SCENES);
   const LANG_SET = new Set(['EN', 'CN']);
+  const SIDEBAR_CLASS = /(?:^|[-_])(sidebar|side-nav|sidenav|side_nav)(?:$|[-_])/i;
+  const BREADCRUMB_NAME = /(?:breadcrumb|面包屑|路径导航|当前位置|you are here)/i;
+  const PAGINATION_NAME = /(?:pagination|pager|分页|页码)/i;
+  const PAGINATION_CLASS = /(?:^|[-_])(pagination|pager|paging)(?:$|[-_])/i;
+  const PAGE_NUMBER = /^(?:\d{1,3}|第\s*\d+\s*页)$/;
+  const PREV_NEXT = /^(?:prev(?:ious)?|next|上一页|下一页|上页|下页|前[一]?页|后[一]?页|«|»|‹|›|<|>|←|→)$/i;
 
   function labelOf(termId) {
     const t = DTL.termById ? DTL.termById(termId) : null;
@@ -159,6 +165,241 @@
           'high',
           `容器直属 ${f.directIconLinkCount} 个图标外链（a[href]、无可见文字、有可读名称）。`,
           [`facts.directIconLinkCount:${f.directIconLinkCount}`],
+          'generic',
+        ),
+      );
+    }
+
+    const isNavTarget = t.tag === 'nav' || t.explicitRole === 'navigation' || t.implicitRole === 'navigation';
+    const isButtonTarget = t.tag === 'button' || t.explicitRole === 'button' || t.implicitRole === 'button';
+    const isHeadingTarget = /^h[1-6]$/.test(t.tag) || t.explicitRole === 'heading' || t.implicitRole === 'heading';
+    const isAsideTarget = t.tag === 'aside' || t.explicitRole === 'complementary';
+    const inAside = anc.some(a => a.tag === 'aside' || a.role === 'complementary');
+    const hints = Array.isArray(f.descendantNameHints) ? f.descendantNameHints.map(h => String(h || '').trim()) : [];
+    const numericHints = hints.filter(h => PAGE_NUMBER.test(h)).length;
+    const prevNextHints = hints.filter(h => PREV_NEXT.test(h)).length;
+    const descendantLinks = f.descendantLinkCount || 0;
+    const descendantButtons = f.descendantButtonCount || 0;
+
+    if (isNavTarget && inAside) {
+      genericPatterns.push(
+        makeCandidate(
+          'sidebar-navigation',
+          'design-pattern',
+          'high',
+          'nav / navigation 地标位于 aside 或 complementary 容器内。',
+          ['target.role:navigation', 'ancestors[].tag:aside', 'rule:sidebar-navigation'],
+          'generic',
+        ),
+      );
+    } else if (isAsideTarget && (f.descendantNavCount || 0) >= 1) {
+      genericPatterns.push(
+        makeCandidate(
+          'sidebar-navigation',
+          'design-pattern',
+          'high',
+          'aside / complementary 容器内包含 nav 导航地标。',
+          ['target.tag:aside', `facts.descendantNavCount:${f.descendantNavCount}`, 'rule:sidebar-navigation'],
+          'generic',
+        ),
+      );
+    } else if (isNavTarget && cls.some(c => SIDEBAR_CLASS.test(c))) {
+      genericPatterns.push(
+        makeCandidate(
+          'sidebar-navigation',
+          'design-pattern',
+          'medium',
+          'nav 的 class 含 sidebar / side-nav 线索，但祖先没有 aside / complementary 地标。',
+          ['target.classes:sidebar', 'rule:sidebar-navigation'],
+          'generic',
+        ),
+      );
+    }
+
+    if (isNavTarget && BREADCRUMB_NAME.test(name)) {
+      genericPatterns.push(
+        makeCandidate(
+          'breadcrumb',
+          'design-pattern',
+          'high',
+          'nav 的可读区域名指明面包屑 / 路径导航。',
+          ['target.nameHint:breadcrumb', 'rule:breadcrumb-name'],
+          'generic',
+        ),
+      );
+    } else if (isNavTarget && f.hasAriaCurrent && descendantLinks >= 2 && numericHints < 2 && prevNextHints === 0 && !PAGINATION_NAME.test(name)) {
+      genericPatterns.push(
+        makeCandidate(
+          'breadcrumb',
+          'design-pattern',
+          'low',
+          'nav 内有多个链接和 aria-current，但缺少面包屑区域名；只作候选。',
+          ['facts.hasAriaCurrent:true', `facts.descendantLinkCount:${descendantLinks}`, 'rule:breadcrumb-candidate'],
+          'generic',
+        ),
+      );
+    }
+
+    const pagerClass = cls.some(c => PAGINATION_CLASS.test(c));
+    if (isNavTarget && (PAGINATION_NAME.test(name) || pagerClass)) {
+      genericPatterns.push(
+        makeCandidate(
+          'pagination',
+          'design-pattern',
+          'high',
+          'nav 的可读区域名或 class 指明分页导航。',
+          ['target.nameHint:pagination', ...(pagerClass ? ['target.classes:pagination'] : []), 'rule:pagination-name'],
+          'generic',
+        ),
+      );
+    } else if (isNavTarget && numericHints >= 2 && (prevNextHints >= 1 || f.hasAriaCurrent)) {
+      genericPatterns.push(
+        makeCandidate(
+          'pagination',
+          'design-pattern',
+          'high',
+          `nav 内含 ${numericHints} 个页码链接/按钮，并有上一页/下一页或当前页标记。`,
+          [
+            `facts.descendantNameHints:${numericHints}`,
+            ...(prevNextHints ? ['facts.descendantNameHints:prev-next'] : []),
+            ...(f.hasAriaCurrent ? ['facts.hasAriaCurrent:true'] : []),
+            'rule:pagination-pages',
+          ],
+          'generic',
+        ),
+      );
+    } else if (isNavTarget && numericHints >= 2) {
+      genericPatterns.push(
+        makeCandidate(
+          'pagination',
+          'design-pattern',
+          'medium',
+          `nav 内含 ${numericHints} 个疑似页码，但缺少上一页/下一页或当前页标记。`,
+          [`facts.descendantNameHints:${numericHints}`, 'rule:pagination-pages'],
+          'generic',
+        ),
+      );
+    } else if (isNavTarget && prevNextHints >= 1) {
+      genericPatterns.push(
+        makeCandidate(
+          'pagination',
+          'design-pattern',
+          'low',
+          'nav 内只有上一页/下一页类链接，可能是分页或图集翻页，仅作候选。',
+          ['facts.descendantNameHints:prev-next', 'rule:pagination-prev-next'],
+          'generic',
+        ),
+      );
+    } else if (!isNavTarget && numericHints >= 2 && (prevNextHints >= 1 || f.hasAriaCurrent)) {
+      genericPatterns.push(
+        makeCandidate(
+          'pagination',
+          'design-pattern',
+          'medium',
+          `容器内含 ${numericHints} 个页码链接/按钮和上一页/下一页或当前页标记，但不是 nav 地标。`,
+          ['facts.descendantNameHints', 'rule:pagination-pages'],
+          'generic',
+        ),
+      );
+    }
+
+    const popupCue =
+      attrs.ariaExpanded !== undefined ||
+      attrs.ariaControls === true ||
+      (typeof f.ariaHaspopup === 'string' && ['true', 'menu', 'listbox', 'tree', 'grid', 'dialog'].includes(f.ariaHaspopup));
+    if (t.explicitRole === 'combobox') {
+      genericPatterns.push(
+        makeCandidate(
+          'combobox',
+          'design-pattern',
+          popupCue ? 'high' : 'medium',
+          popupCue ? '元素显式 role=combobox，并有展开或弹层关联线索。' : '元素显式 role=combobox，但当前证据里没有展开或弹层线索。',
+          [
+            'target.explicitRole:combobox',
+            ...(attrs.ariaExpanded !== undefined ? ['target.attrs.ariaExpanded'] : []),
+            ...(attrs.ariaControls ? ['target.attrs.ariaControls'] : []),
+            ...(typeof f.ariaHaspopup === 'string' ? [`facts.ariaHaspopup:${f.ariaHaspopup}`] : []),
+            'rule:combobox-role',
+          ],
+          'generic',
+        ),
+      );
+    } else if (
+      (t.tag === 'input' || t.tag === 'button' || t.explicitRole === 'button') &&
+      typeof f.ariaHaspopup === 'string' &&
+      ['listbox', 'grid', 'tree', 'dialog'].includes(f.ariaHaspopup) &&
+      attrs.ariaExpanded !== undefined
+    ) {
+      genericPatterns.push(
+        makeCandidate(
+          'combobox',
+          'design-pattern',
+          'medium',
+          '输入/按钮带 aria-haspopup 弹层线索和 aria-expanded，但未显式声明 role=combobox。',
+          [`facts.ariaHaspopup:${f.ariaHaspopup}`, 'target.attrs.ariaExpanded', 'rule:combobox-popup'],
+          'generic',
+        ),
+      );
+    }
+
+    const expandedInGroup = (anc[0] && (anc[0].expandedButtonCount || 0) >= 2) || (anc[1] && (anc[1].expandedButtonCount || 0) >= 2);
+    if (isButtonTarget && (attrs.ariaExpanded !== undefined || attrs.ariaControls === true) && expandedInGroup) {
+      genericPatterns.push(
+        makeCandidate(
+          'accordion',
+          'design-pattern',
+          attrs.ariaExpanded !== undefined ? 'high' : 'medium',
+          '按钮位于包含多个 aria-expanded 按钮的容器内，符合手风琴的一项。',
+          [
+            'target.attrs.ariaExpanded',
+            ...(attrs.ariaControls ? ['target.attrs.ariaControls'] : []),
+            'ancestors[].expandedButtonCount>=2',
+            'rule:accordion-group',
+          ],
+          'generic',
+        ),
+      );
+    }
+    if (!isButtonTarget && (f.descendantExpandedButtonCount || 0) >= 2) {
+      genericPatterns.push(
+        makeCandidate(
+          'accordion',
+          'design-pattern',
+          'high',
+          `容器内包含 ${f.descendantExpandedButtonCount} 个带 aria-expanded 的按钮，符合手风琴容器。`,
+          [`facts.descendantExpandedButtonCount:${f.descendantExpandedButtonCount}`, 'rule:accordion-group'],
+          'generic',
+        ),
+      );
+    }
+
+    const isInteractiveTarget = isButtonTarget || t.explicitRole === 'link' || (t.tag === 'a' && f.hasHref);
+    const sameClassSiblings = f.sameClassSiblingCount || 0;
+    const sameSiblings = sameClassSiblings + ((t.tag === 'article' || t.tag === 'li') ? f.sameTagSiblingCount || 0 : 0);
+    if (
+      ['article', 'li', 'div', 'section'].includes(t.tag) &&
+      !isInteractiveTarget &&
+      !isHeadingTarget &&
+      !isNavTarget &&
+      sameSiblings >= 1 &&
+      (f.descendantHeadingCount || 0) >= 1 &&
+      descendantLinks + descendantButtons >= 1
+    ) {
+      const strong = (t.tag === 'article' || t.explicitRole === 'article') && sameSiblings >= 1;
+      genericPatterns.push(
+        makeCandidate(
+          'card',
+          'design-pattern',
+          strong ? 'high' : 'medium',
+          strong ? '一组重复的 article 内容块，每个块内有标题与入口链接/按钮。' : '同类兄弟容器内包含标题与入口链接/按钮，符合卡片结构；按候选展示。',
+          [
+            'facts.sameClassSiblingCount',
+            ...((t.tag === 'article' || t.tag === 'li') && f.sameTagSiblingCount ? ['facts.sameTagSiblingCount'] : []),
+            'facts.descendantHeadingCount>=1',
+            `facts.descendantLinkCount:${descendantLinks}`,
+            ...(descendantButtons ? [`facts.descendantButtonCount:${descendantButtons}`] : []),
+            'rule:card-repeat',
+          ],
           'generic',
         ),
       );

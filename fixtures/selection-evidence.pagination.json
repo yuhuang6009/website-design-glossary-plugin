@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.2.0",
+    "capturedAt": "2026-12-29T10:00:00Z",
+    "depth": 0
+  },
+  "page": {
+    "origin": "https://example.com",
+    "path": "/sample/",
+    "hashRoute": null,
+    "siteId": null,
+    "title": "Sample page"
+  },
+  "target": {
+    "tag": "nav",
+    "explicitRole": null,
+    "implicitRole": "navigation",
+    "nameHint": "1 2 3 Next",
+    "nameSource": "text",
+    "textExcerpt": "1 2 3 Next",
+    "id": null,
+    "classes": [
+      "pager"
+    ],
+    "rect": {
+      "x": 100,
+      "y": 100,
+      "width": 240,
+      "height": 40
+    },
+    "attrs": {}
+  },
+  "ancestors": [
+    {
+      "tag": "main",
+      "role": "main",
+      "classes": [],
+      "siblingCount": 0,
+      "directButtonCount": 0,
+      "expandedButtonCount": 0
+    }
+  ],
+  "facts": {
+    "isFocusable": false,
+    "hasHref": false,
+    "siblingCount": 0,
+    "inSvg": false,
+    "boundary": null,
+    "landmark": "nav",
+    "hasAriaCurrent": true,
+    "descendantLinkCount": 4,
+    "descendantNameHints": [
+      "1",
+      "2",
+      "3",
+      "Next"
+    ]
+  },
+  "designDecision": "recognized",
+  "candidates": [
+    {
+      "termId": "pagination",
+      "kind": "design-pattern",
+      "labelZh": "分页导航",
+      "labelEn": "Pagination",
+      "confidence": "high",
+      "reason": "nav 的可读区域名或 class 指明分页导航。",
+      "evidenceRefs": [
+        "target.nameHint:pagination",
+        "target.classes:pagination",
+        "rule:pagination-name"
+      ],
+      "scope": "generic"
+    },
+    {
+      "termId": "navigation",
+      "kind": "element-semantics",
+      "labelZh": "导航区",
+      "labelEn": "Navigation",
+      "confidence": "high",
+      "reason": "<nav> 导航地标。",
+      "evidenceRefs": [
+        "target.tag:nav"
+      ]
+    }
+  ]
+}

@@ -61,7 +61,103 @@ const cases = [
     'unknown',
     [['canvas', 'element-semantics', 'high']],
   ],
+  [
+    'selection-evidence.sidebar-nav.json',
+    'recognized',
+    [
+      ['sidebar-navigation', 'design-pattern', 'high'],
+      ['navigation', 'element-semantics', 'high'],
+    ],
+  ],
+  [
+    'selection-evidence.breadcrumb.json',
+    'recognized',
+    [
+      ['breadcrumb', 'design-pattern', 'high'],
+      ['navigation', 'element-semantics', 'high'],
+    ],
+  ],
+  [
+    'selection-evidence.pagination.json',
+    'recognized',
+    [
+      ['pagination', 'design-pattern', 'high'],
+      ['navigation', 'element-semantics', 'high'],
+    ],
+  ],
+  [
+    'selection-evidence.combobox.json',
+    'recognized',
+    [
+      ['combobox', 'design-pattern', 'high'],
+      ['input', 'element-semantics', 'high'],
+    ],
+  ],
+  [
+    'selection-evidence.accordion-item.json',
+    'recognized',
+    [
+      ['accordion', 'design-pattern', 'high'],
+      ['button', 'element-semantics', 'high'],
+    ],
+  ],
+  [
+    'selection-evidence.work-card.json',
+    'recognized',
+    [['card', 'design-pattern', 'high']],
+  ],
 ];
+
+// --- new generic rule boundaries ---
+{
+  const single = structuredClone(fx('selection-evidence.accordion-item.json'));
+  single.ancestors[0].expandedButtonCount = 1;
+  const resSingle = DTL.evaluate(single, {});
+  assert.equal(resSingle.candidates.some(c => c.termId === 'accordion'), false, 'single aria-expanded control is not accordion');
+  assert.equal(resSingle.designDecision, 'unknown');
+
+  const heading = structuredClone(fx('selection-evidence.work-card.json'));
+  heading.target.tag = 'h3';
+  heading.target.implicitRole = 'heading';
+  heading.facts.descendantHeadingCount = 0;
+  const resHeading = DTL.evaluate(heading, {});
+  assert.equal(resHeading.candidates.some(c => c.termId === 'card'), false, 'heading inside a card stays heading');
+  assert.ok(resHeading.candidates.some(c => c.termId === 'heading' && c.kind === 'element-semantics'));
+
+  const arrows = structuredClone(fx('selection-evidence.pagination.json'));
+  arrows.target.classes = [];
+  arrows.target.nameHint = 'Prev Next';
+  arrows.facts.hasAriaCurrent = false;
+  arrows.facts.descendantNameHints = ['Prev', 'Next'];
+  arrows.facts.descendantLinkCount = 2;
+  const resArrows = DTL.evaluate(arrows, {});
+  const pager = resArrows.candidates.find(c => c.termId === 'pagination');
+  assert.ok(pager && pager.confidence === 'low', 'prev/next only is a pagination candidate');
+
+  const roleOnly = structuredClone(fx('selection-evidence.combobox.json'));
+  delete roleOnly.target.attrs.ariaExpanded;
+  delete roleOnly.target.attrs.ariaControls;
+  delete roleOnly.facts.ariaHaspopup;
+  const cb = DTL.evaluate(roleOnly, {}).candidates.find(c => c.termId === 'combobox');
+  assert.ok(cb && cb.confidence === 'medium', 'role=combobox without popup cue is a candidate');
+
+  const crumbLow = structuredClone(fx('selection-evidence.breadcrumb.json'));
+  crumbLow.target.nameHint = 'Page';
+  crumbLow.target.nameSource = 'text';
+  const crumb = DTL.evaluate(crumbLow, {}).candidates.find(c => c.termId === 'breadcrumb');
+  assert.ok(crumb && crumb.confidence === 'low', 'aria-current + links without region name is only a candidate');
+
+  const aside = structuredClone(fx('selection-evidence.sidebar-nav.json'));
+  aside.target = {
+    tag: 'aside', explicitRole: null, implicitRole: 'complementary', nameHint: 'Console', nameSource: 'aria-label',
+    textExcerpt: '', id: null, classes: ['console-sidebar'], rect: aside.target.rect, attrs: {},
+  };
+  aside.ancestors = [{ tag: 'div', role: null, classes: ['console-layout'], siblingCount: 0, directButtonCount: 0, expandedButtonCount: 0 }];
+  aside.facts = { isFocusable: false, hasHref: false, siblingCount: 0, inSvg: false, boundary: null, landmark: 'aside', descendantNavCount: 1 };
+  const resAside = DTL.evaluate(aside, {});
+  assert.ok(resAside.candidates.some(c => c.termId === 'sidebar-navigation' && c.confidence === 'high'), 'aside containing nav is sidebar navigation');
+  console.log('new rule boundaries ok');
+}
 
 for (const [file, decision, expected] of cases) {
   const ev = fx(file);
@@ -74,14 +170,14 @@ for (const [file, decision, expected] of cases) {
 
 // --- terms coverage (Codex terms.json via generated terms.data.js) ---
 {
-  assert.strictEqual(DTL.TERMS.length, 30, 'expected 30 terms from terms/terms.json');
+  assert.strictEqual(DTL.TERMS.length, 34, 'expected 34 terms from terms/terms.json');
   for (const [file] of cases) {
     const ev = fx(file);
     for (const c of ev.candidates) {
       if (c.termId) assert.ok(DTL.termById(c.termId), `${file}: term ${c.termId} must exist in terms.json`);
     }
   }
-  console.log('terms coverage ok (30 terms)');
+  console.log('terms coverage ok (34 terms)');
 }
 
 // --- export / privacy ---
@@ -138,6 +234,25 @@ for (const [file, decision, expected] of cases) {
   assert.equal('childNameHints' in red.facts, false);
   assert.equal('directButtonCount' in red.facts, false);
   console.log('sanitize extras ok');
+}
+
+// --- new local facts stay out of exported evidence ---
+{
+  const sidebarRed = DTL.toExportedEvidence(fx('selection-evidence.sidebar-nav.json'), {});
+  assert.equal('descendantLinkCount' in sidebarRed.facts, false);
+  assert.equal('descendantNameHints' in sidebarRed.facts, false);
+  assert.equal('hasAriaCurrent' in sidebarRed.facts, false);
+  assert.ok(!JSON.stringify(sidebarRed).includes('概览'), 'descendant hints must not be exported');
+  const cardRed = DTL.toExportedEvidence(fx('selection-evidence.work-card.json'), {});
+  assert.equal('sameClassSiblingCount' in cardRed.facts, false);
+  assert.equal('sameTagSiblingCount' in cardRed.facts, false);
+  assert.equal('descendantHeadingCount' in cardRed.facts, false);
+  const accordionRed = DTL.toExportedEvidence(fx('selection-evidence.accordion-item.json'), {});
+  assert.equal('expandedButtonCount' in accordionRed.ancestors[0], false);
+  assert.equal('descendantExpandedButtonCount' in accordionRed.facts, false);
+  const comboboxRed = DTL.toExportedEvidence(fx('selection-evidence.combobox.json'), {});
+  assert.equal('ariaHaspopup' in comboboxRed.facts, false);
+  console.log('new local facts stripped from export ok');
 }
 
 // --- answer validation ---

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.2.0",
+    "capturedAt": "2026-12-29T10:00:00Z",
+    "depth": 0
+  },
+  "page": {
+    "origin": "https://yuhuang6009.github.io",
+    "path": "/warm-even-in-winter/",
+    "hashRoute": "#/console",
+    "siteId": "warm-even-in-winter",
+    "title": "控制台"
+  },
+  "target": {
+    "tag": "nav",
+    "explicitRole": null,
+    "implicitRole": "navigation",
+    "nameHint": "控制台导航",
+    "nameSource": "aria-label",
+    "textExcerpt": "概览 作品 设置 日志",
+    "id": null,
+    "classes": [
+      "console-nav"
+    ],
+    "rect": {
+      "x": 100,
+      "y": 100,
+      "width": 240,
+      "height": 40
+    },
+    "attrs": {}
+  },
+  "ancestors": [
+    {
+      "tag": "aside",
+      "role": "complementary",
+      "classes": [
+        "console-sidebar"
+      ],
+      "siblingCount": 1,
+      "directButtonCount": 0,
+      "expandedButtonCount": 0
+    },
+    {
+      "tag": "div",
+      "role": null,
+      "classes": [
+        "console-layout"
+      ],
+      "siblingCount": 0,
+      "directButtonCount": 0,
+      "expandedButtonCount": 0
+    }
+  ],
+  "facts": {
+    "isFocusable": false,
+    "hasHref": false,
+    "siblingCount": 0,
+    "inSvg": false,
+    "boundary": null,
+    "landmark": "nav",
+    "descendantLinkCount": 4,
+    "descendantNameHints": [
+      "概览",
+      "作品",
+      "设置",
+      "日志"
+    ]
+  },
+  "designDecision": "recognized",
+  "candidates": [
+    {
+      "termId": "sidebar-navigation",
+      "kind": "design-pattern",
+      "labelZh": "侧边栏导航",
+      "labelEn": "Side navigation",
+      "confidence": "high",
+      "reason": "nav / navigation 地标位于 aside 或 complementary 容器内。",
+      "evidenceRefs": [
+        "target.role:navigation",
+        "ancestors[].tag:aside",
+        "rule:sidebar-navigation"
+      ],
+      "scope": "generic"
+    },
+    {
+      "termId": "navigation",
+      "kind": "element-semantics",
+      "labelZh": "导航区",
+      "labelEn": "Navigation",
+      "confidence": "high",
+      "reason": "<nav> 导航地标。",
+      "evidenceRefs": [
+        "target.tag:nav"
+      ]
+    }
+  ]
+}

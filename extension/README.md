@@ -43,7 +43,7 @@ Live 模式的浏览器扩展：在真实网页上指到元素 → 显示中英�
 
 ## 本地词条（v0.1 · 来自 `terms/terms.json`）
 
-`terms/terms.json` 是维护入口（Codex 交付，30 条：22 通用 + 8 项目词）。扩展内使用生成的 `src/terms.data.js`：
+`terms/terms.json` 是维护入口（34 条：26 通用 + 8 项目词）。扩展内使用生成的 `src/terms.data.js`：
 
 ```bash
 node extension/scripts/build-terms.mjs   # terms/terms.json → extension/src/terms.data.js
@@ -60,7 +60,7 @@ extension/
   options.html           本地词条管理页（词条 / 绑定列表、删除、导出 / 导入 JSON 备份）
   scripts/build-terms.mjs  terms/terms.json → src/terms.data.js 生成脚本
   src/sites.js           SiteRegistry + hash 路由归一化（去掉 hash 查询段）
-  src/terms.data.js      生成的 30 条 TermEntry（勿手改）
+  src/terms.data.js      生成的 34 条 TermEntry（勿手改）
   src/terms.js           把 terms.data.js 装入 DTL.termById
   src/evidence.js        SelectionEvidence 提取、可见文本遍历、ExportedSelectionEvidence 脱敏、Markdown 请求（同 agent-workflow/format-request.mjs）
   src/rules.js           分层规则引擎（element-semantics / design-pattern）、本地绑定（含 pageKey）、答案校验

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.2.0",
+    "capturedAt": "2026-12-29T10:00:00Z",
+    "depth": 0
+  },
+  "page": {
+    "origin": "https://example.com",
+    "path": "/sample/",
+    "hashRoute": null,
+    "siteId": null,
+    "title": "Sample page"
+  },
+  "target": {
+    "tag": "nav",
+    "explicitRole": null,
+    "implicitRole": "navigation",
+    "nameHint": "Breadcrumb",
+    "nameSource": "aria-label",
+    "textExcerpt": "Home Guides Current page",
+    "id": null,
+    "classes": [
+      "breadcrumb"
+    ],
+    "rect": {
+      "x": 100,
+      "y": 100,
+      "width": 240,
+      "height": 40
+    },
+    "attrs": {}
+  },
+  "ancestors": [
+    {
+      "tag": "main",
+      "role": "main",
+      "classes": [],
+      "siblingCount": 0,
+      "directButtonCount": 0,
+      "expandedButtonCount": 0
+    }
+  ],
+  "facts": {
+    "isFocusable": false,
+    "hasHref": false,
+    "siblingCount": 0,
+    "inSvg": false,
+    "boundary": null,
+    "landmark": "nav",
+    "hasAriaCurrent": true,
+    "descendantLinkCount": 3,
+    "descendantNameHints": [
+      "Home",
+      "Guides",
+      "Current page"
+    ]
+  },
+  "designDecision": "recognized",
+  "candidates": [
+    {
+      "termId": "breadcrumb",
+      "kind": "design-pattern",
+      "labelZh": "面包屑导航",
+      "labelEn": "Breadcrumb",
+      "confidence": "high",
+      "reason": "nav 的可读区域名指明面包屑 / 路径导航。",
+      "evidenceRefs": [
+        "target.nameHint:breadcrumb",
+        "rule:breadcrumb-name"
+      ],
+      "scope": "generic"
+    },
+    {
+      "termId": "navigation",
+      "kind": "element-semantics",
+      "labelZh": "导航区",
+      "labelEn": "Navigation",
+      "confidence": "high",
+      "reason": "<nav> 导航地标。",
+      "evidenceRefs": [
+        "target.tag:nav"
+      ]
+    }
+  ]
+}

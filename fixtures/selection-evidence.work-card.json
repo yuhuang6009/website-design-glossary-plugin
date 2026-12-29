@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "0.1",
+  "meta": {
+    "extVersion": "0.2.0",
+    "capturedAt": "2026-12-29T10:00:00Z",
+    "depth": 0
+  },
+  "page": {
+    "origin": "https://example.com",
+    "path": "/sample/",
+    "hashRoute": null,
+    "siteId": null,
+    "title": "Sample page"
+  },
+  "target": {
+    "tag": "article",
+    "explicitRole": null,
+    "implicitRole": "article",
+    "nameHint": "把夜色装进口袋",
+    "nameSource": "text",
+    "textExcerpt": "把夜色装进口袋 查看作品",
+    "id": null,
+    "classes": [
+      "work-card"
+    ],
+    "rect": {
+      "x": 40,
+      "y": 200,
+      "width": 320,
+      "height": 220
+    },
+    "attrs": {}
+  },
+  "ancestors": [
+    {
+      "tag": "div",
+      "role": null,
+      "classes": [
+        "work-grid"
+      ],
+      "siblingCount": 0,
+      "directButtonCount": 0,
+      "expandedButtonCount": 0
+    }
+  ],
+  "facts": {
+    "isFocusable": false,
+    "hasHref": false,
+    "siblingCount": 2,
+    "inSvg": false,
+    "boundary": null,
+    "landmark": null,
+    "sameClassSiblingCount": 2,
+    "sameTagSiblingCount": 2,
+    "descendantHeadingCount": 1,
+    "descendantLinkCount": 1,
+    "descendantButtonCount": 0,
+    "descendantNameHints": [
+      "查看作品"
+    ]
+  },
+  "designDecision": "recognized",
+  "candidates": [
+    {
+      "termId": "card",
+      "kind": "design-pattern",
+      "labelZh": "卡片",
+      "labelEn": "Card",
+      "confidence": "high",
+      "reason": "一组重复的 article 内容块，每个块内有标题与入口链接/按钮。",
+      "evidenceRefs": [
+        "facts.sameClassSiblingCount",
+        "facts.sameTagSiblingCount",
+        "facts.descendantHeadingCount>=1",
+        "facts.descendantLinkCount:1",
+        "rule:card-repeat"
+      ],
+      "scope": "generic"
+    }
+  ]
+}
